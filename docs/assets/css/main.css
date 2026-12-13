@@ -238,9 +238,6 @@ a:hover h3,.item-title a:hover,.sub-link:hover h3{color:var(--link)}
 .empty h2{font-size:28px;letter-spacing:-.04em}
 .empty p{color:var(--muted);line-height:1.65;overflow-wrap:anywhere}
 .empty .text-link{font-size:16px}
-.skeleton>div{min-height:var(--tall);border-radius:20px}
-.skeleton>div+div{display:grid;gap:20px}
-.skeleton>div:first-child,.skeleton i{background:linear-gradient(110deg,var(--light) 28%,var(--hover) 48%,var(--light) 67%);background-size:240% 100%;animation:shine 1.45s linear infinite;border-radius:16px}
 @keyframes shine{from{background-position:150% 0}to{background-position:-50% 0}}
 
 /* Janelas */
@@ -615,3 +612,5 @@ footer .logo img{width:35px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+.opening{display:flex;gap:14px;align-items:center;justify-content:center;min-height:35vh;font-size:16px;color:var(--muted);font-weight:570}
+.hero .media:not(.no-photo){background:linear-gradient(132deg,#31455b,#142338)}

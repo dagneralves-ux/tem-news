@@ -1,78 +1,102 @@
-/* Cache isolado por repositório. A rede continua sendo a referência para notícias e placares. */
+/* O HTML contém todos os scripts e o estilo. A capa muda sem reinstalar o app. */
 const scope = new URL(self.registration.scope);
 const prefix = 'temnews:' + scope.pathname + ':';
-const version = prefix + '41';
+const version = prefix + '42';
+const timeLimit=ms=>typeof AbortSignal!=='undefined' && AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
 const photos = prefix + 'fotos';
 const absolute = path => new URL(path,scope).href;
-const core = [
-  './','manifest.json','assets/css/main.css?v=41','assets/fonts/onest.woff2',
-  ...['config','api','favorites','sync','app','pwa'].map(js => 'assets/js/'+js+'.js?v=41'),
-  'icons/simbolo.svg','icons/favicon-64.png?v=41','icons/icon-192.png','icons/apple-touch-icon.png?v=41'
-].map(absolute);
+const documents = /^data\/(capa|news|jogos|status)\.json$/;
+const assets = new Set(['assets/fonts/onest.woff2','icons/simbolo.svg','icons/favicon-64.png',
+  'icons/icon-192.png','icons/apple-touch-icon.png','manifest.json']);
 
-self.addEventListener('install',e=>{
-  e.waitUntil((async()=>{
+async function keep(cache,key,res,path) {
+  if(!res.ok || res.status!==200) return;
+  try {
+    const copy=res.clone();
+    if(documents.test(path)) {
+      const data=await copy.json();
+      if(path==='data/news.json' && !Array.isArray(data?.itens))return;
+      if(path==='data/capa.json' && !data?.home?.featured?.length)return;
+    } else if(path==='' && !(await copy.text()).includes('id="mainContent"')) return;
+    await cache.put(key,res);
+  } catch { /* Se faltar espaço, a navegação online continua. */ }
+}
+self.addEventListener('install',event=>{
+  event.waitUntil((async()=>{
     const cache=await caches.open(version);
-    await cache.addAll(core);
-    // Garante a primeira abertura offline mesmo antes da segunda visita.
-    await Promise.allSettled(['data/news.json','data/jogos.json','data/status.json'].map(async path=>{
-      const request=new Request(absolute(path));
-      const response=await fetch(request);
-      if (response.ok && (await response.clone().json())) await cache.put(request,response);
+    // As requisições já feitas pelo navegador podem ser aproveitadas aqui.
+    await Promise.allSettled(['','data/capa.json','assets/fonts/onest.woff2','icons/simbolo.svg'].map(async path=>{
+      const url=absolute(path);
+      const res=await fetch(url,{cache:path?'force-cache':'no-cache',signal:timeLimit(5500)});
+      await keep(cache,url,res,path);
     }));
     await self.skipWaiting();
   })());
 });
-self.addEventListener('activate',e=>{
-  e.waitUntil((async()=>{
-    for (const k of await caches.keys()) {
-      if ((k.startsWith(prefix) && k!==version && k!==photos) || k==='temnews-v20-clima') await caches.delete(k);
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(version);
+    if(await cache.match(absolute(''))) {
+      for(const key of await caches.keys()) {
+        if(key.startsWith(prefix) && key!==version && key!==photos)await caches.delete(key);
+      }
     }
     await self.clients.claim();
   })());
 });
-async function cacheFirst(req,isPhoto) {
-  const cache=await caches.open(isPhoto ? photos : version);
+async function fromCache(event,isPhoto) {
+  const req=event.request;
+  const cache=await caches.open(isPhoto?photos:version);
   const found=await cache.match(req);
-  if (found)return found;
+  if(found)return found;
   const response=await fetch(req);
-  if (response.ok) {
-    try {
-      await cache.put(req,response.clone());
-      if(isPhoto) {
-        const keys=await cache.keys();
-        if(keys.length>48)await Promise.all(keys.slice(0,keys.length-48).map(k=>cache.delete(k)));
-      }
-    } catch { /* A leitura não depende de espaço livre para gravar no cache. */ }
+  if(response.ok) {
+    const copy=response.clone();
+    event.waitUntil((async()=>{
+      try {
+        await cache.put(req,copy);
+        if(isPhoto) {
+          const keys=await cache.keys();
+          await Promise.all(keys.slice(0,Math.max(0,keys.length-48)).map(k=>cache.delete(k)));
+        }
+      } catch {}
+    })());
   }
   return response;
 }
-async function live(req,isPage) {
+async function page(event) {
+  const key=absolute('');
   const cache=await caches.open(version);
-  const key=isPage ? absolute('./') : req;
+  const saved=await cache.match(key);
+  const incoming=fetch(event.request,{cache:'no-cache', signal:timeLimit(8500)});
+  const update=incoming.then(res=>keep(cache,key,res.clone(),'')).catch(()=>{});
+  event.waitUntil(update);
+  if(saved && event.request.cache!=='reload')return saved;
+  return incoming.catch(err=>{if(saved)return saved;throw err;});
+}
+async function live(event,path) {
+  const req=event.request;
+  const key=absolute(path);
+  const online=fetch(req,{cache:'no-cache',signal:timeLimit(path==='data/capa.json'?3500:7500)});
+  const opened=caches.open(version);
   try {
-    const response=await fetch(req,{cache:'no-cache',signal:AbortSignal.timeout(7000)});
-    if(response.ok) {
-      if(!isPage) {
-        const data=await response.clone().json();
-        if(req.url.endsWith('/news.json') && !Array.isArray(data.itens))throw new Error('Dados inválidos');
-      }
-      try { await cache.put(key,response.clone()); } catch {}
-    } else if(response.status>=500) throw new Error('Servidor indisponível');
+    const response=await online;
+    if(!response.ok)throw new Error('Falha na atualização');
+    const copy=response.clone();
+    event.waitUntil(opened.then(cache=>keep(cache,key,copy,path)).catch(()=>{}));
     return response;
   } catch {
-    const saved=await cache.match(key);
-    if(!saved)return Response.error();
-    if(isPage)return saved;
-    return new Response(saved.body,{headers:{'Content-Type':'application/json','X-TemNews-Cache':'offline'}});
+    const saved=await (await opened).match(key);
+    if(saved) return new Response(saved.body,{headers:{'Content-Type':'application/json','X-TemNews-Cache':'offline'}});
+    return online;
   }
 }
-self.addEventListener('fetch',e=>{
-  const req=e.request;
+self.addEventListener('fetch',event=>{
+  const req=event.request;
   if(req.method!=='GET' || !req.url.startsWith(scope.href))return;
   const path=new URL(req.url).pathname.slice(scope.pathname.length);
-  const isPage=req.mode==='navigate' && (!path||path==='index.html');
-  if(isPage || /^data\/(news|jogos|status)\.json$/.test(path)) e.respondWith(live(req,isPage));
-  else if(core.includes(req.url)) e.respondWith(cacheFirst(req,false));
-  else if(/^(assets\/media|data\/(escudos|fotos))\//.test(path)) e.respondWith(cacheFirst(req,true));
+  if(req.mode==='navigate' && (!path||path==='index.html'))event.respondWith(page(event));
+  else if(documents.test(path))event.respondWith(live(event,path));
+  else if(assets.has(path))event.respondWith(fromCache(event,false));
+  else if(/^(assets\/media|data\/(escudos|fotos))\//.test(path))event.respondWith(fromCache(event,true));
 });

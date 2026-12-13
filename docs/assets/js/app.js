@@ -105,7 +105,7 @@ const photos = 'IntersectionObserver' in window && new IntersectionObserver(entr
     revealImage(e.target);
     photos.unobserve(e.target);
   }
-},{rootMargin:'160px'});
+},{rootMargin:'48px'});
 function revealImage(img) {
   if(!img?.dataset.src) return;
   img.src = img.dataset.src;
@@ -119,8 +119,11 @@ function observePhotos() {
 }
 function media(n,how='lazy') {
   const local = n.thumb && /^[a-f0-9]{16}$/.test(n.id) ? `data/fotos/${n.id}.webp` : '';
-  const src = local || (useCongress(n) ? 'assets/media/congresso.webp' : hasCoverPhoto(n) ? safeImage(n.image) : '');
-  const attr = how === 'priority' ? 'fetchpriority="high" src' : how === 'now' ? 'src' : 'data-src';
+  // Em conexões limitadas, as fotos externas dos cartões ficam para a leitura.
+  const limited=navigator.connection?.saveData || /(^|-)2g$/.test(navigator.connection?.effectiveType || '');
+  const remote=how==='now' || how==='priority' || !limited;
+  const src = local || (useCongress(n) ? 'assets/media/congresso.webp' : remote && hasCoverPhoto(n) ? safeImage(n.image) : '');
+  const attr = how === 'priority' ? 'fetchpriority="high" src' : how === 'now' ? 'src' : 'fetchpriority="low" data-src';
   return `<span class="media art-${h(n.category)}${!src ? ' no-photo':''}" aria-hidden="true">
     ${icon(catIcons[n.category],52)}
     ${src ? `<img alt="" decoding="async" referrerpolicy="no-referrer" ${attr}="${h(src)}" ${local ? `data-original="${h(safeImage(n.image))}"` : ''}>` : ''}
@@ -558,6 +561,8 @@ function render(enter=true) {
     heroGo(heroIndex);
     $('#rail')?.addEventListener('scroll',railStatus,{passive:true});
     railStatus();
+  } else if(!API._data) {
+    main.innerHTML=State.error?emptyStateHtml('refresh','Não foi possível carregar a lista',State.error,retry):skeleton;
   } else main.innerHTML=listing();
   observePhotos();
   if(enter && State.ready) { void main.offsetWidth; main.classList.add('arrive'); }
@@ -583,7 +588,7 @@ function buildChrome() {
   $('#categoryTabs').innerHTML=['all',...categories].map(k=>`<a class="tab" ${link(k)}>${h(catLabel(k))}</a>`).join('');
   const row=(k,symbol,count)=>`<a class="nav-item" ${link(k)}>${icon(symbol,19)}${h(catLabel(k))}
     <span id="badge-${h(k)}">${count??''}</span></a>`;
-  $('#mainNav').innerHTML=row('all','home',items().length)+row('latest','radio')+row('jogos','ball')+
+  $('#mainNav').innerHTML=row('all','home',State.home?.total ?? items().length)+row('latest','radio')+row('jogos','ball')+
     row('favorites','save',favorites.size)+row('history','history',seen.size);
   $('#categoryNav').innerHTML=categories.map(k=>row(k,catIcons[k],State.home?.counts[k]||0)).join('');
   $('#quickFilters').innerHTML=['today','urgent','high'].map((key,i)=>`<a class="nav-item" data-action="category" data-value="latest"
@@ -614,6 +619,7 @@ function go(key,{filter='all',topic='all',push=true}={}) {
     const hash='#'+(slug[k]||k)+(params.size?'?'+params:'');
     if(location.hash!==hash) history.pushState(null,'',hash);
   }
+  if(!API._data && !['all','favorites','history'].includes(k)) refresh();
   render();updateLabels();
   if(push) main.focus({preventScroll:true});
   window.scrollTo({top:0,behavior:'instant'});
@@ -758,6 +764,10 @@ async function performSearch(value) {
     return;
   }
   try {
+    if(!API._data) {
+      box.innerHTML='<p class="search-empty">Buscando na edição completa…</p>';
+      refresh();
+    }
     const {items:results,total}=await API.get('/api/search?q='+encodeURIComponent(q));
     if(req!==searchReq) return;
     const terms=searchTerms(q);
@@ -940,37 +950,107 @@ function offlineNotice(value) {
   $('#notice').hidden=!value;
   $('#notice').textContent=value?'Sem acesso à atualização. Você está vendo a última versão disponível.':'';
 }
-let lastRefresh=0;
+// Uma única edição por site. O conteúdo completo continua sendo a referência.
+const coverKey = 'temnews:42:capa:' + new URL('.',location.href).pathname;
+const coverItems = home => [
+  ...home.featured, ...home.latest, ...home.tiles, ...home.sections.flatMap(s=>s.items)
+];
+function validCover(edition) {
+  try {
+    const home=edition?.home;
+    return edition?.v===42 && edition.categorias && home?.featured?.length &&
+      Number.isFinite(Date.parse(home.lastUpdated)) && Array.isArray(home.trends) &&
+      Array.isArray(home.latest) && Array.isArray(home.tiles) && Array.isArray(home.sections) &&
+      home.counts && coverItems(home).every(n=>n?.id && typeof n.title==='string' &&
+        Number.isFinite(Date.parse(n.date)) && typeof n.category==='string');
+  } catch { return false; }
+}
+function cacheCover(edition) {
+  if(location.protocol==='file:' || !validCover(edition))return;
+  const json=JSON.stringify({v:42,categorias:edition.categorias,home:edition.home});
+  if(json.length<180000 && preference(coverKey,'')!==json) savePreference(coverKey,json);
+}
+function displayCover(edition) {
+  if(!validCover(edition) || !frontPage() || State.category!=='all' || API._data) return false;
+  if(State.home && Date.parse(State.home.lastUpdated)>=Date.parse(edition.home.lastUpdated))return true;
+  applyCategories(edition.categorias);
+  State.home=edition.home;
+  remember(coverItems(State.home));
+  buildChrome();
+  render(false);
+  main.setAttribute('aria-busy','false');
+  document.body.classList.remove('loading');
+  return true;
+}
+let fullTimer;
+function openEdition() {
+  if(!frontPage() || location.protocol==='file:' || typeof snapshot !=='undefined') {
+    if(location.hash)route();
+    refresh();
+    return;
+  }
+  document.body.classList.add('loading');
+  try {
+    const last=JSON.parse(preference(coverKey,'null'));
+    if(validCover(last) && Date.now()-Date.parse(last.home.lastUpdated)<86400000 && displayCover(last)) {
+      if(!navigator.onLine) offlineNotice(true);
+    }
+  } catch { /* Um cache inválido nunca bloqueia a edição online. */ }
+
+  // Se não chegar uma capa, a requisição normal inicia sem esperar o limite da conexão.
+  fullTimer=setTimeout(()=>refresh(),1300);
+  previewRequest.then(edition=>{
+    if(API._data || !frontPage())return;
+    clearTimeout(fullTimer);
+    if(!validCover(edition) || !displayCover(edition)) { refresh(); return; }
+    if(edition.home.lastUpdated===State.home.lastUpdated)cacheCover(edition);
+    offlineNotice(edition.offline);
+    // Reserva a primeira transferência para as manchetes. Busca, editorias e
+    // "Atualizar" podem antecipar o download da edição completa a qualquer momento.
+    if(!State.loading) {
+      if(navigator.connection?.saveData) { loadGames(); loadSources(); }
+      else fullTimer=setTimeout(()=>refresh(),1800);
+    }
+  }).catch(()=>refresh());
+}
+
+let lastRefresh=Date.now();
 async function refresh(manual=false) {
   if(State.loading) return;
+  clearTimeout(fullTimer);
   const first=!State.home;
+  const incomplete=!API._data;
+  const background=!!State.home && State.category==='all' && !manual;
   State.loading=true;
   lastRefresh=Date.now();
   today();
-  document.body.classList.add('loading');
-  main.setAttribute('aria-busy','true');
+  if(!background) {
+    document.body.classList.add('loading');
+    main.setAttribute('aria-busy','true');
+  }
   if(first && State.error) { State.error=''; render(false); }
   loadGames();
   try {
     const previous=State.home?.lastUpdated;
-    const data=await API.load(manual || !first);
+    const data=await API.load(manual || !incomplete);
     State.error='';
     offlineNotice(data.offline);
     const changed=first || previous!==data.atualizadoEm || !previous || State.home.total!==data.itens.length;
-    if(changed || manual) {
+    if(changed || manual || incomplete) {
       State.home=coverStories(data.itens,data);
+      cacheCover({v:42,categorias:data.categorias,home:State.home});
       if(!$('dialog[open]') && !['favorites','history'].includes(State.category))State.index.clear();
       remember(data.itens);
       buildChrome();
-      if(first)route();
-      else if(changed)render(false);
+      if(first && !$('.hero') && !$('dialog[open]'))route();
+      else if(changed || (incomplete && !['all','favorites','history'].includes(State.category)))render(false);
     }
     if(manual)toast(data.offline?'Mostrando a versão salva':changed?'Notícias atualizadas':'Você já está em dia');
     loadSources();
   } catch(e) {
     State.error=describeError(e);
-    if(!State.home) render();
-    else offlineNotice(true);
+    if(!State.home || (!API._data && !['all','favorites','history','jogos'].includes(State.category)))render(false);
+    if(State.home) offlineNotice(true);
     if(manual)toast('Não foi possível atualizar');
   } finally {
     main.setAttribute('aria-busy','false');
@@ -1010,9 +1090,9 @@ function init() {
       if(next) $('.big-pill:not(.big-pill-live)').textContent=contagemRegressiva(next.inicio)+' · '+formatHora(next.inicio);
     }
   },60000);
-  refresh();
-  if(location.hash)route();
-  weather();
+  today();
+  openEdition();
+  setTimeout(weather,750);
   if(Sync.on) {
     $('#syncNote').textContent='Favoritos e histórico compartilhados com o grupo';
     Sync.start(onLibraryChange);

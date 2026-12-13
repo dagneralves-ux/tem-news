@@ -30,6 +30,8 @@ const script = [
   'const snapshot=JSON.parse(document.getElementById("edition").textContent);',
   'async function localResponse(path){return new Response(JSON.stringify(snapshot.data[path]||null),{status:snapshot.data[path]?200:404});}',
   text('assets/js/config.js').replace(/SYNC:\s*\{[^}]*\}/,"SYNC: { url:'', key:'', group:'' }"),
+  "const frontPage=()=>false; const previewRequest=Promise.resolve(null);",
+  text('assets/js/edicao.js').replace(/^export \{.*$/m,''),
   text('assets/js/api.js').replaceAll("fetch('data/","localResponse('data/"),
   text('assets/js/favorites.js'),
   'const Sync={on:false};',
@@ -43,7 +45,7 @@ const script = [
 ].join('\n').replaceAll('\r\n','\n');
 const hash=createHash('sha256').update(script).digest('base64');
 const json=JSON.stringify({data,images}).replaceAll('<','\\u003c');
-const html=text('index.html')
+const html=readFileSync(new URL('modelo.html',import.meta.url),'utf8')
   .replace(/<script [^>]*><\/script>|<link rel="(?:manifest|preload|apple-touch-icon)"[^>]*>/g,'')
   .replace(/<meta http-equiv="Content-Security-Policy".*>/,'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; font-src data:; style-src \'unsafe-inline\'; script-src \'sha256-'+hash+'\'; base-uri \'none\'; form-action \'none\'">')
   .replace(/<link rel="stylesheet".*>/,()=>'<style>'+css+'</style>')

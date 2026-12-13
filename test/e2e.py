@@ -13,7 +13,7 @@ with sync_playwright() as p:
         pg.on('pageerror',lambda e:errs.append(str(e)))
         pg.on('console',lambda m:errs.append(m.text) if m.type=='error' and 'Failed to load resource' not in m.text and 'fonts.g' not in m.text else None)
         pg.route('**/*',lambda r: r.abort() if r.request.url.startswith('http') and 'localhost' not in r.request.url else r.continue_())
-        pg.goto(base); pg.wait_for_selector('.hero-slide',timeout=8000); pg.wait_for_timeout(500)
+        pg.goto(base); pg.wait_for_selector('.hero-slide',timeout=8000); pg.wait_for_selector('.games-panel .game',timeout=7000); pg.wait_for_timeout(350)
         print(label)
         check('4 editorias no menu', pg.locator('#categoryNav .nav-item').count()==4)
         check('abas das editorias', pg.locator('#categoryTabs .tab').count()==5)
@@ -88,6 +88,7 @@ with sync_playwright() as p:
     # sem dados: mensagem amigável
     ctx=b.new_context(service_workers='block'); pg=ctx.new_page()
     pg.route('**/*',lambda r: r.abort() if r.request.url.startswith('http') and 'localhost' not in r.request.url else r.continue_())
+    pg.route('**/data/capa.json',lambda r:r.fulfill(status=404,body='x'))
     pg.route('**/data/news.json',lambda r:r.fulfill(status=404,body='x'))   # registrada por último = vale primeiro
     pg.goto(base); pg.wait_for_timeout(1200)
     check('mensagem amigável sem dados', 'ainda não foi gerado' in pg.inner_text('#mainContent'))

@@ -135,4 +135,12 @@ async function main() {
   }
 }
 
-main().catch(err => { console.error('[Falhou]', err); process.exit(1); });
+// A automação existente publica todos os arquivos de docs/data.
+main().then(async () => {
+  try {
+    const { writeCover } = await import('./capa.mjs');
+    writeCover(DATA_DIR);
+  } catch (error) {
+    console.warn('[Capa] A edição completa continua disponível.', error.message);
+  }
+}).catch(err => { console.error('[Falhou]', err); process.exit(1); });

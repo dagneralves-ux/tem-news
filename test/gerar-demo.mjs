@@ -51,3 +51,7 @@ const jogos = ['ao_vivo','agendado','encerrado'].map((status,i)=>({
 writeFileSync(join(dest,'data','jogos.json'),JSON.stringify({
   atualizadoEm:new Date().toISOString(),data:new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}),jogos
 }));
+
+// O teste deve usar a mesma edição nas duas respostas.
+const {writeCover}=await import('../scripts/capa.mjs');
+writeCover(join(dest,'data'));
