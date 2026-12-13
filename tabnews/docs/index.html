@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tem News | Seu radar de notícias</title>
+  <meta name="description" content="Seu radar de economia, futebol, política, inteligência artificial e tecnologia. Leia as últimas notícias, acompanhe os jogos e salve as matérias que interessam.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src 'self' https://*.supabase.co https://api.open-meteo.com; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tem News">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon-64.png?v=41">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=41">
+  <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="data/news.json" as="fetch" crossorigin>
+  <script src="assets/js/config.js?v=41"></script>
+  <link rel="stylesheet" href="assets/css/main.css?v=41">
+  <script defer src="assets/js/api.js?v=41"></script>
+  <script defer src="assets/js/favorites.js?v=41"></script>
+  <script defer src="assets/js/sync.js?v=41"></script>
+  <script defer src="assets/js/app.js?v=41"></script>
+  <script defer src="assets/js/pwa.js?v=41"></script>
+</head>
+<body>
+  <a class="skip" href="#mainContent">Pular para o conteúdo</a>
+  <header class="masthead">
+    <div class="wrap head-in">
+      <a class="logo" href="#todas" data-action="category" data-value="all" aria-label="TemNews — início"><img src="icons/simbolo.svg" alt="" width="44" height="36">TemNews</a>
+      <nav aria-label="Principal" id="nav">
+        <div id="categoryTabs"><a class="tab active" href="#todas">Início</a></div>
+        <a class="tab" href="#jogos" data-action="category" data-value="jogos">Jogos</a>
+      </nav>
+      <div class="tools">
+        <button class="search-btn" id="headerSearchInput" data-action="open-search" title="Buscar notícias" aria-keyshortcuts="Control+k Meta+k">
+          <span data-icon="search"></span><span class="search-label">Buscar</span> <kbd id="searchShortcut">Ctrl K</kbd>
+        </button>
+        <button class="icon head-save" data-action="category" data-value="favorites" aria-label="Favoritos" title="Favoritos"><span data-icon="save"></span></button>
+        <button class="icon theme" data-action="theme" aria-label="Alternar tema" title="Alternar tema"><span data-icon="moon"></span></button>
+        <button class="icon" data-action="open-sidebar" id="btnMobileMenu" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="sidebar"><span data-icon="menu"></span></button>
+      </div>
+    </div>
+    <div id="loadingBar" aria-hidden="true"></div>
+  </header>
+  <div class="wrap ribbon">
+    <div class="trending" id="trending" hidden>
+      <span class="hot"><span data-icon="trend"></span>Em alta</span>
+      <div class="scroller" id="trends"></div>
+    </div>
+    <div class="day"><span id="topClima" title="Lavras, Minas Gerais · Open-Meteo" hidden></span>
+      <span class="date"><span data-icon="calendar"></span><span id="topDate"></span></span>
+      <button class="icon" id="btnRefresh" data-action="refresh" aria-label="Atualizar notícias" title="Atualizar notícias"><span data-icon="refresh"></span></button>
+    </div>
+  </div>
+  <div id="notice" class="wrap" role="status" hidden></div>
+  <main id="mainContent" class="wrap" aria-busy="true" tabindex="-1">
+    <div class="lead skeleton" role="status" aria-label="Carregando notícias">
+      <div></div><div><i></i><i></i><i></i><i></i></div>
+    </div>
+  </main>
+  <noscript>Ative o JavaScript para carregar o seu feed de notícias.</noscript>
+  <footer>
+    <div class="wrap">
+      <div class="foot-in">
+        <section class="foot-brand">
+          <a class="logo" data-action="category" data-value="all" href="#todas" aria-label="TemNews — início"><img src="icons/simbolo.svg" width="44" height="36" alt="">TemNews</a>
+          <p>Seu radar de economia, futebol, política e tecnologia.</p>
+          <p id="syncNote"></p>
+        </section>
+        <nav aria-label="Explorar">
+          <h2>Explorar</h2>
+          <a href="#ultimas">Últimas notícias</a><a href="#jogos">Jogos de hoje</a>
+          <a href="#favoritos">Favoritos</a><a href="#historico">Histórico</a>
+        </nav>
+        <nav aria-label="Editorias" id="footerCats"></nav>
+        <section class="status">
+          <h2>Fontes de notícias</h2>
+          <p id="lastUpdated"></p>
+          <div id="sourcesStatus">Consultando fontes…</div>
+          <button class="text-link" data-action="refresh"><span data-icon="refresh"></span>Atualizar agora</button>
+        </section>
+      </div>
+      <div class="foot-end">
+        <span>Tem News · Uso pessoal</span>
+        <button data-action="about">Sobre o Tem News e créditos</button>
+        <button data-action="top">Voltar ao topo <span data-icon="up"></span></button>
+      </div>
+    </div>
+  </footer>
+  <nav class="bottom" aria-label="Navegação rápida">
+    <button data-action="category" data-value="all"><span data-icon="home"></span>Início</button>
+    <button data-action="category" data-value="latest"><span data-icon="radio"></span>Últimas</button>
+    <button data-action="category" data-value="jogos"><span data-icon="ball"></span>Jogos</button>
+    <button data-action="category" data-value="favorites"><span data-icon="save"></span>Favoritos</button>
+    <button data-action="category" data-value="history"><span data-icon="history"></span>Histórico</button>
+  </nav>
+  <button class="icon to-top" id="toTop" data-action="top" aria-label="Voltar ao topo" hidden><span data-icon="up"></span></button>
+
+  <dialog id="sidebar" class="sheet" aria-label="Menu de navegação">
+    <div class="bar">
+      <span class="logo"><img src="icons/simbolo.svg" width="44" height="36" alt="">TemNews</span>
+      <button class="icon" data-action="close" aria-label="Fechar menu"><span data-icon="close"></span></button>
+    </div>
+    <div class="drawer">
+      <p class="greeting" id="greeting"></p>
+      <nav id="mainNav" aria-label="Biblioteca"></nav>
+      <h2>Editorias</h2><nav id="categoryNav" aria-label="Navegar pelas editorias"></nav>
+      <h2>Filtros rápidos</h2><nav id="quickFilters" aria-label="Filtros rápidos"></nav>
+      <div id="menuStatus"></div>
+    </div>
+  </dialog>
+  <dialog id="searchOverlay" aria-label="Buscar notícias">
+    <div class="search-line">
+      <span data-icon="search"></span>
+      <input type="search" id="searchInput" placeholder="Buscar notícias, temas ou times" autocomplete="off" maxlength="120" aria-label="Termo de busca" autofocus>
+      <button class="icon" data-action="close" aria-label="Fechar busca"><span data-icon="close"></span></button>
+    </div>
+    <div id="searchResults" aria-live="polite"></div>
+  </dialog>
+  <dialog id="newsPanel" class="sheet" aria-labelledby="panelTitle">
+    <div class="bar">
+      <button class="icon" data-action="close" id="panelClose" aria-label="Fechar notícia"><span data-icon="close"></span></button>
+      <button class="text-link" data-action="open-reader"><span data-icon="book"></span>Modo leitura</button>
+      <div id="panelTools"></div>
+    </div>
+    <div class="panel-scroll" id="panelContent"></div>
+  </dialog>
+  <dialog id="reader" aria-label="Modo leitura">
+    <div class="bar">
+      <button class="icon" data-action="close" aria-label="Fechar leitura"><span data-icon="close"></span></button>
+      <span id="readerPos"></span>
+      <button class="icon" data-action="reader-font" data-value="-1" aria-label="Diminuir a letra">A−</button>
+      <button class="icon" data-action="reader-font" data-value="1" aria-label="Aumentar a letra">A+</button>
+      <button class="icon" data-action="reader-prev" aria-label="Notícia anterior"><span data-icon="left"></span></button>
+      <button class="icon" data-action="reader-next" aria-label="Próxima notícia"><span data-icon="right"></span></button>
+    </div>
+    <article id="readerBody"></article>
+  </dialog>
+  <dialog id="confirm" class="small" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Limpar histórico?</h2><p id="confirmMsg"></p>
+    <div><button class="secondary" data-action="close">Cancelar</button><button class="primary" data-action="clear-confirmed">Limpar histórico</button></div>
+  </dialog>
+  <dialog id="about" class="small" aria-labelledby="aboutTitle">
+    <button class="icon" data-action="close" aria-label="Fechar"><span data-icon="close"></span></button>
+    <h2 id="aboutTitle">Sobre o Tem News</h2>
+    <p>O portal reúne os títulos e trechos dos veículos indicados em cada notícia. Os resumos por IA, quando disponíveis, usam apenas esses trechos e podem conter erros. Confira a matéria original.</p>
+    <p>A coleta é programada a cada 30 minutos. A capa procura atualizações a cada 5 minutos enquanto está aberta. Os placares podem ter atraso.</p>
+    <p>As fotos dos feeds pertencem às respectivas fontes. Para notícias sobre a política brasileira sem foto, usamos a imagem ilustrativa do <a href="https://commons.wikimedia.org/wiki/File:Tiago_Lubiana_-_Congresso_Nacional.jpg" target="_blank" rel="noopener">Congresso Nacional, de Tiago Lubiana</a>, em WebP, sob licença <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
+    <p>Clima por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Tipografia <a href="assets/fonts/OFL.txt">Onest</a>.</p>
+  </dialog>
+  <div id="toastWrap" role="status" aria-live="polite"></div>
+</body>
+</html>
