@@ -21,13 +21,17 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Atualizar notícias
         run: node scripts/atualizar.mjs
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+
+      - name: Otimizar fotos da capa
+        continue-on-error: true
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm run miniaturas
 
       - name: Salvar mudanças
         run: |

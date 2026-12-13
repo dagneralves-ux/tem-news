@@ -40,3 +40,14 @@ writeFileSync(join(dest, 'data', 'news.json'), JSON.stringify({ atualizadoEm: ne
 writeFileSync(join(dest, 'data', 'status.json'), JSON.stringify({ verificadoEm: new Date().toISOString(), fontes: [
   { id: 'a', name: 'Trivela', ok: true, count: 8 }, { id: 'b', name: 'Adobe Blog', ok: false, count: 0, erro: 'HTTP 403' }, { id: 'c', name: 'Tecnoblog', ok: true, count: 12 }] }));
 console.log('demo ok', itens.length);
+
+// Partidas simuladas ficam apenas no diretório da demonstração.
+const jogos = ['ao_vivo','agendado','encerrado'].map((status,i)=>({
+  id:i+1, ligaId:i===1?39:71, liga:i===1?'Premier League':'Série A',
+  casa:{nome:['Santos','Arsenal','Botafogo'][i]},fora:{nome:['Vasco','Chelsea','Corinthians'][i]},
+  golsCasa:i===1?null:2,golsFora:i===1?null:1,status,minuto:i===0?58:null,
+  inicio:new Date(now+(i===1?90:-65)*60000).toISOString()
+}));
+writeFileSync(join(dest,'data','jogos.json'),JSON.stringify({
+  atualizadoEm:new Date().toISOString(),data:new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}),jogos
+}));

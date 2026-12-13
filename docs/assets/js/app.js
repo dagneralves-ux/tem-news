@@ -1,12 +1,4 @@
-/**
- * TabNews (pessoal): aplicação principal (v5 — Editorial Intelligence)
- *
- * - Os dados vêm de data/news.json (ver api.js, que responde às rotas /api/* no navegador)
- * - Todo conteúdo dinâmico passa por escapeHtml (o HTML nunca recebe texto cru)
- * - Sem onclick inline: um único ouvinte de cliques (data-action)
- */
-
-// ── Segurança ────────────────────────────────────────────────
+/* Tem News. A navegação, a leitura e a busca funcionam sobre o mesmo arquivo estático. */
 function escapeHtml(str) {
   if (str === null || str === undefined) return '';
   return String(str)
@@ -19,436 +11,238 @@ function safeUrl(url) {
   return u.startsWith('https://') || u.startsWith('http://') ? u : '';
 }
 
-function safeImage(url) {
-  const u = String(url || '').trim();
-  return u.startsWith('https://') || u.startsWith('data/escudos/') ? u : '';
-}
-
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-// ── Estado ───────────────────────────────────────────────────
-const State = {
-  category: 'all',          // all | favorites | history | <editoria>
-  filter: 'all',            // all | today | 24h | urgent | high
-  home: null,               // resposta de /api/home
-  list: { items: [], page: 1, hasMore: false, total: 0 },
-  meta: { counts: {}, total: 0, todayCount: 0, lastUpdated: null },
-  jogos: null,              // conteúdo de data/jogos.json
-  topic: 'all',             // assunto escolhido dentro da editoria (Adobe, GitHub...)
-  topics: [],               // assuntos da editoria atual, com contagem
-  jogosLeague: 'all',
-  loading: false,
-  error: null,
-  reqId: 0,                 // descarta respostas atrasadas quando o usuário troca de tela
-  searchOpen: false,
-  sidebarOpen: false,
-  searchTrigger: null,
-  panelTrigger: null,
-  sidebarTrigger: null,
-  index: new Map(),         // id -> notícia (para favoritar, compartilhar, marcar como lida)
+const h = escapeHtml;
+const icons = {
+  search: '<circle cx="10.5" cy="10.5" r="7.6"/><path d="m16 16 5 5"/>',
+  save:'<path d="M6.5 3h11A1.5 1.5 0 0 1 19 4.5V21l-7-4.6L5 21V4.5A1.5 1.5 0 0 1 6.5 3Z"/>',
+  moon:'<path d="M20.7 13.6A9 9 0 0 1 10.4 3.3a9 9 0 1 0 10.3 10.3Z"/>',
+  menu:'<path d="M3 5.5h18M3 12h18M3 18.5h18"/>',
+  sun:'<circle cx="12" cy="12" r="4.1"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+  cloud:'<path d="M6 19a5 5 0 0 1-.5-10 7 7 0 0 1 13.5 2.1 4 4 0 0 1-.5 7.9z"/>',
+  trend:'<path d="m2 17 7-7 4 4 9-9m-7 0h7v7"/>',
+  calendar:'<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4m8-4v4"/>',
+  refresh:'<path d="M3 10a9.2 9.2 0 0 1 15-4.5l3 3m0-5v5h-5M21 14a9.2 9.2 0 0 1-15 4.5l-3-3m0 5v-5h5"/>',
+  left:'<path d="m14.5 5.5-6.5 6.5 6.5 6.5"/>',right:'<path d="m9.5 5.5 6.5 6.5-6.5 6.5"/>',
+  arrow:'<path d="M3.5 12h17m-7-7 7 7-7 7"/>',up:'<path d="M12 20V4m-7 7 7-7 7 7"/>',
+  external:'<path d="M6 18 18 6M6 6h12v12"/>',close:'<path d="m5 5 14 14m0-14L5 19"/>',
+  home:'<path d="m3 10 9-7.5 9 7.5v9.5a1.5 1.5 0 0 1-1.5 1.5H15v-8H9v8H4.5A1.5 1.5 0 0 1 3 19.5Z"/>',
+  history:'<path d="M3 5v5h5M3 10a9 9 0 1 1 1.2 7M12 7v5l3.5 2"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  radio:'<circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9m9-9a6.4 6.4 0 0 1 0 9M4.5 4.6a10.5 10.5 0 0 0 0 14.8m15-14.8a10.5 10.5 0 0 1 0 14.8"/>',
+  ball:'<circle cx="12" cy="12" r="10"/><path d="m12 7 4.7 3.4-1.8 5.5H9L7.3 10.4ZM12 2v5m4.7 3.4 4.7-1.5M15 16l2.8 4M9 16l-2.8 4m1.1-9.6L2.6 9"/>',
+  politica:'<path d="m2 8 10-5 10 5H2Zm3 3v7m5-7v7m4-7v7m5-7v7M2 21h20"/>',
+  ia:'<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M10 10h4v4h-4z"/>',
+  book:'<path d="M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>',
+  share:'<path d="M12 15V2M7 7l5-5 5 5m-1 4h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2h2"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  list:'<path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/>',
+  bolt:'<path d="m13 2-10 12h8l-1 8 11-13h-9Z"/>',
+  star:'<path d="m12 2 3 6.6 7 .9-5.2 5 .9 7L12 18l-5.8 3.5 1-7L2 9.5l7-.9Z"/>',
+  spark:'<path d="M10 3c1.2 7 2.9 8.7 9 10-6.1 1.3-7.8 3-9 9-1.2-6-2.9-7.7-9-9 6.1-1.3 7.8-3 9-10ZM19 2v6m-3-3h6"/>',
+  check:'<path d="m4 12 5 5L20 6"/>',
 };
-
-function currentView() {
-  if (State.category === 'favorites') return 'favorites';
-  if (State.category === 'history') return 'history';
-  if (State.category === 'jogos') return 'jogos';
-  if (State.category === 'all' && State.filter === 'all') return 'home';
-  return 'list';
+function icon(name,size=20) {
+  return `<svg class="ico" width="${size}" height="${size}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.book}</svg>`;
 }
-
-function remember(items) {
-  (items || []).forEach(n => State.index.set(n.id, n));
-}
-
-function findItem(id) {
-  return State.index.get(id)
-    || Store.getFavorites().find(n => n.id === id)
-    || Store.getHistory().find(n => n.id === id);
-}
-
-// ── Formatação ───────────────────────────────────────────────
+const catIcons = {futebol:'ball',ia:'ia',economia:'trend',politica:'politica'};
+const main = $('#mainContent');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const State = {
+  category:'all', filter:'all', topic:'all', limit:CONFIG.PAGE_SIZE,
+  home:null, jogos:null, jogosLeague:'all', error:'', loading:false, index:new Map(),
+  panelId:null, readerId:null, readerList:[], lastQuery:'', view:preference('tn_view','list')==='cards'?'cards':'list',
+};
+const names = {all:'Início', favorites:'Favoritos',history:'Histórico',latest:'Últimas notícias',jogos:'Jogos de hoje'};
+const slug = {all:'todas',favorites:'favoritos',history:'historico',latest:'ultimas',jogos:'jogos'};
+const filters = {all:'Tudo',today:'Hoje','24h':'Últimas 24h',urgent:'Urgentes',high:'Destaques'};
+const cats = () => Object.keys(CATEGORIES).filter(k => k!=='all');
+const categoryOf = key => CATEGORIES[key] || {label:names[key] || key};
+const catLabel = key => names[key] || categoryOf(key).label;
+const plainColor = key => /^#[\da-f]{6}$/i.test(categoryOf(key).color) ? categoryOf(key).color : '#dc4714';
+const safeImage = url => /^https:\/\/|^data\/escudos\/[\w.-]+$/.test(url || '') ? url : '';
+const items = () => API._data?.itens || [];
+const findItem = id => State.index.get(id) || Store.getFavorites().find(n=>n.id===id) || Store.getHistory().find(n=>n.id===id);
+const remember = list => list.forEach(n=>State.index.set(n.id,n));
+const formatDateTime = iso => new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function formatRelativeDate(iso) {
-  const date = new Date(iso);
-  const diff = Math.floor((Date.now() - date) / 1000);
-  if (diff < 60) return 'agora mesmo';
-  if (diff < 3600) return `${Math.floor(diff / 60)} min atrás`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)} h atrás`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)} d atrás`;
-  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+  const mins = Math.floor((Date.now()-Date.parse(iso))/60000);
+  if (mins < 1) return 'agora';
+  if (mins < 60) return `há ${mins} min`;
+  if (mins < 1440) return `há ${Math.floor(mins/60)} h`;
+  if (mins < 2880) return 'ontem';
+  return new Date(iso).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+}
+const timeTag = n => `<time datetime="${h(n.date)}" title="${formatDateTime(n.date)}">${formatRelativeDate(n.date)}</time>`;
+function catTag(n) {
+  return `<span class="item-cat" style="--cat:${plainColor(n.category)}">${h(catLabel(n.category))}</span>`;
+}
+function meta(n,withSource=false) {
+  return `<span class="meta">${catTag(n)}${withSource ? `<i></i>${h(n.source)}` : ''}<i></i>${timeTag(n)}${n.importance==='urgent' ? '<b class="badge-urgent">Urgente</b>' : ''}</span>`;
+}
+function attributes(n) {
+  return `data-action="open-panel" data-id="${h(n.id)}" href="${h(safeUrl(n.link)||'#')}"`;
+}
+let favorites = new Set(), seen = new Set();
+function readLibrary() {
+  favorites = new Set(Store.getFavorites().map(n => n.id));
+  seen = new Set(Store.getHistory().map(n => n.id));
+}
+function bookmark(n,overlay=false) {
+  const saved = favorites.has(n.id);
+  const label = saved ? 'Remover dos favoritos' : 'Salvar nos favoritos';
+  return `<button class="icon bookmark${overlay?' glass':''}" data-action="favorite" data-id="${h(n.id)}" title="${label}" aria-label="${label}" aria-pressed="${saved}">${icon('save',19)}</button>`;
+}
+function share(n) {
+  return safeUrl(n.link) ? `<button class="icon" data-action="share" data-id="${h(n.id)}" aria-label="Compartilhar" title="Compartilhar">${icon('share',19)}</button>` : '';
 }
 
-function formatDateTime(iso) {
-  return new Date(iso).toLocaleString('pt-BR', {
-    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+// As fotos fora da tela só recebem src ao se aproximarem da área visível.
+const photos = 'IntersectionObserver' in window && new IntersectionObserver(entries=>{
+  for (const e of entries) if (e.isIntersecting) {
+    revealImage(e.target);
+    photos.unobserve(e.target);
+  }
+},{rootMargin:'160px'});
+function revealImage(img) {
+  if(!img?.dataset.src) return;
+  img.src = img.dataset.src;
+  img.removeAttribute('data-src');
+}
+function observePhotos() {
+  $$('img[data-src]',main).forEach(img=>{
+    if (img.closest('.hero-slide:not(.active)')) return;
+    if (photos) photos.observe(img); else revealImage(img);
   });
 }
-
-function getGreeting() {
-  const h = new Date().getHours();
-  if (h < 12) return 'Bom dia';
-  if (h < 18) return 'Boa tarde';
-  return 'Boa noite';
+function media(n,how='lazy') {
+  const local = n.thumb && /^[a-f0-9]{16}$/.test(n.id) ? `data/fotos/${n.id}.webp` : '';
+  const src = local || (useCongress(n) ? 'assets/media/congresso.webp' : hasCoverPhoto(n) ? safeImage(n.image) : '');
+  const attr = how === 'priority' ? 'fetchpriority="high" src' : how === 'now' ? 'src' : 'data-src';
+  return `<span class="media art-${h(n.category)}${!src ? ' no-photo':''}" aria-hidden="true">
+    ${icon(catIcons[n.category],52)}
+    ${src ? `<img alt="" decoding="async" referrerpolicy="no-referrer" ${attr}="${h(src)}" ${local ? `data-original="${h(safeImage(n.image))}"` : ''}>` : ''}
+  </span>`;
 }
-
-function categoryOf(key) {
-  return CATEGORIES[key] || { label: key, icon: '📰', color: '#7c84f0' };
-}
-
-// ── Toast ────────────────────────────────────────────────────
-function showToast(msg, type = 'default') {
-  const wrap = $('#toastWrap');
-  if (!wrap) return;
-  const el = document.createElement('div');
-  el.className = `toast ${type}`;
-  el.textContent = msg;
-  wrap.appendChild(el);
-  setTimeout(() => {
-    el.style.animation = 'toast-out .25s ease-in forwards';
-    setTimeout(() => el.remove(), 250);
-  }, 3000);
-}
-
-// ── Peças de HTML ────────────────────────────────────────────
-function renderSkeletons(count = 6) {
-  return `<div class="news-grid">${Array(count).fill(`
-    <div class="item item-skeleton">
-      <div class="skeleton sk-meta"></div>
-      <div class="skeleton sk-title"></div>
-      <div class="skeleton sk-title sk-short"></div>
-      <div class="skeleton sk-text"></div>
-    </div>`).join('')}</div>`;
-}
-
-function badgeHtml(importance) {
-  const info = IMPORTANCE[importance];
-  if (!info) return '';
-  return `<span class="badge ${info.cls}">${escapeHtml(info.label)}</span>`;
-}
-
-function aiBlockHtml(item) {
-  const ai = item.aiSummary;
-  if (!ai || (!ai.summary && !(ai.points || []).length)) return '';
-
-  const summary = ai.summary ? `<p>${escapeHtml(ai.summary)}</p>` : '';
-  const points = Array.isArray(ai.points) && ai.points.length
-    ? '<ul class="card-ai-points">' + ai.points.map(p => `<li>${escapeHtml(p)}</li>`).join('') + '</ul>'
-    : '';
-  const id = escapeHtml(item.id);
-
-  return `
-    <button type="button" class="card-expand-btn" data-action="toggle-ai" data-id="${id}" aria-expanded="false" aria-controls="ai-${id}">
-      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>
-      <span>Ver resumo da IA</span>
-      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-    </button>
-    <div class="card-ai" id="ai-${id}">
-      <div class="card-ai-content">${summary}${points}</div>
-    </div>`;
-}
-
-function gapLabel(fromIso, toIso) {
-  const m = Math.max(0, Math.round((new Date(toIso) - new Date(fromIso)) / 60000));
-  if (m < 1) return 'ao mesmo tempo';
-  if (m < 60) return `+${m} min`;
-  const h = Math.round(m / 60);
-  return h < 48 ? `+${h} h` : `+${Math.round(h / 24)} d`;
-}
-
-/** Outras fontes que publicaram a mesma notícia (o cartão é o de quem deu primeiro). */
-function alsoHtml(item) {
-  if (!item.also?.length) return '';
-  const chips = item.also.map(a => {
-    const link = safeUrl(a.link);
-    const label = `${escapeHtml(a.source)} <small>${escapeHtml(gapLabel(item.date, a.date))}</small>`;
-    return link
-      ? `<a class="also-chip" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${label}</a>`
-      : `<span class="also-chip">${label}</span>`;
-  }).join('');
-  return `<div class="item-also"><span class="also-first">${escapeHtml(item.source)} deu primeiro</span><span class="also-label">Também em</span>${chips}</div>`;
-}
-
-function renderCard(item) {
-  const cat = categoryOf(item.category);
-  const id = escapeHtml(item.id);
-  const link = safeUrl(item.link);
-  const image = safeImage(item.image);
-  const isFav = Store.isFavorite(item.id);
-  const isRead = Store.isRead(item.id);
-
-  const titleHtml = link
-    ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" data-action="open-panel" data-id="${id}">${escapeHtml(item.title)}</a>`
-    : escapeHtml(item.title);
-
-  return `
-    <article class="item${isRead ? ' read' : ''}" id="card-${id}" style="--c:${escapeHtml(cat.color)}">
-      <div class="item-body">
-        <div class="item-meta">
-          <span class="item-cat">${escapeHtml(cat.label)}</span>
-          <span class="item-src">${escapeHtml(item.source)}</span>
-          <time class="item-date" datetime="${escapeHtml(item.date)}">${escapeHtml(formatRelativeDate(item.date))}</time>
-          ${badgeHtml(item.importance)}
-        </div>
-        <h2 class="item-title">${titleHtml}</h2>
-        ${item.summary ? `<p class="item-summary">${escapeHtml(item.summary)}</p>` : ''}
-        ${alsoHtml(item)}
-        ${aiBlockHtml(item)}
-      </div>
-      <div class="item-side">
-        ${image ? `<a class="item-thumb" href="${escapeHtml(link || '#')}" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true" data-action="open-panel" data-id="${id}"><img class="item-img" src="${escapeHtml(image)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>` : ''}
-        <div class="item-actions">
-          <button type="button" class="icon-btn ${isFav ? 'active' : ''}" id="fav-${id}" data-action="favorite" data-id="${id}"
-                  aria-pressed="${isFav}" aria-label="${isFav ? 'Remover dos favoritos' : 'Salvar nos favoritos'}" title="${isFav ? 'Remover dos favoritos' : 'Salvar nos favoritos'}">
-            <svg width="15" height="15" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
-          </button>
-          <button type="button" class="icon-btn" data-action="share" data-id="${id}" aria-label="Compartilhar" title="Compartilhar">
-            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
-          </button>
-        </div>
-      </div>
-    </article>`;
-}
-
-function renderTrends(trends) {
-  return `
-    <div class="trends" aria-label="Assuntos em alta">
-      <span class="trends-label">Assuntos em alta</span>
-      ${trends.map(t => `<button type="button" class="trend-chip" data-action="trend" data-q="${escapeHtml(t.title)}">${escapeHtml(t.title)}<small>${escapeHtml(t.count)} notícias</small></button>`).join('')}
-    </div>`;
-}
-
-function sectionHtml(title, color, count, bodyHtml, moreCategory = null, hideCat = false) {
-  return `
-    <section class="news-section">
-      <div class="section-header">
-        <h3 class="section-title"><span class="sec-dot" style="background:${escapeHtml(color)}"></span>${escapeHtml(title)} <span class="section-count">${count}</span></h3>
-        ${moreCategory ? `<button type="button" class="section-more" data-action="category" data-value="${escapeHtml(moreCategory)}">Ver todas</button>` : ''}
-      </div>
-      <div class="news-grid${hideCat ? ' hide-cat' : ''}">${bodyHtml}</div>
-    </section>`;
-}
-
-function emptyStateHtml(icon, title, sub, actionHtml = '') {
-  return `
-    <div class="empty-state">
-      <div class="empty-state-icon" aria-hidden="true">${escapeHtml(icon || '🗞️')}</div>
-      <div class="empty-state-title">${escapeHtml(title)}</div>
-      <div class="empty-state-sub">${escapeHtml(sub)}</div>
-      ${actionHtml}
-    </div>`;
-}
-
-const loadMoreHtml = `
-  <div class="load-more-wrap">
-    <button type="button" class="load-more-btn" data-action="load-more">Carregar mais</button>
-  </div>`;
-
-// ── Render principal ─────────────────────────────────────────
-function render() {
-  const content = $('#mainContent');
-  const view = currentView();
-
-  content.setAttribute('aria-busy', String(State.loading));
-  $('#toolbar').hidden = view !== 'list';
-  if (view !== 'home') heroStop();
-
-  if (State.error && !(view === 'home' && State.home) && !(view === 'list' && State.list.items.length)) {
-    content.innerHTML = emptyStateHtml(
-      '↻', 'Não foi possível carregar as notícias', State.error,
-      '<button type="button" class="retry-btn" data-action="retry">Tentar de novo</button>'
-    );
-    return;
+document.addEventListener('error',e => {
+  const img = e.target;
+  if(!img.matches?.('.media img')) return;
+  if(img.dataset.original && navigator.onLine) {
+    img.src = img.dataset.original;
+    img.removeAttribute('data-original');
+  } else {
+    img.parentElement.classList.add('no-photo');
+    img.remove();
   }
-
-  if (view === 'favorites' || view === 'history') {
-    const items = view === 'favorites' ? Store.getFavorites() : Store.getHistory();
-    remember(items);
-    if (!items.length) {
-      content.innerHTML = view === 'favorites'
-        ? emptyStateHtml('☆', 'Nenhum favorito ainda', 'Use a estrela em uma notícia para montar sua lista de leitura.')
-        : emptyStateHtml('◷', 'Histórico vazio', 'As notícias que você abrir aparecerão nesta lista.');
-      return;
-    }
-    const clearBtn = view === 'history'
-      ? '<button type="button" class="section-more" data-action="clear-history">Limpar histórico</button>' : '';
-    content.innerHTML = `
-      <div class="section-header">
-        <h3 class="section-title">${view === 'favorites' ? 'Favoritos' : 'Histórico'} <span class="section-count">${items.length}</span></h3>${clearBtn}
-      </div>
-      <div class="news-grid">${items.map(n => renderCard(n)).join('')}</div>`;
-    return;
-  }
-
-  if (State.loading && ((view === 'home' && !State.home) || (view === 'list' && !State.list.items.length))) {
-    content.innerHTML = renderSkeletons(6);
-    return;
-  }
-
-  if (view === 'jogos') return renderJogos(content);
-  if (view === 'home') return renderHome(content);
-  return renderList(content);
+},true);
+const emptyStateHtml = (symbol,title,body,action='')=>`<div class="empty">${icon(icons[symbol]?symbol:'ball',34)}<h2>${h(title)}</h2><p>${h(body)}</p>${action}</div>`;
+function more(k,text='Ver todas') {
+  return `<a class="text-link" href="#${h(slug[k]||k)}" data-action="category" data-value="${h(k)}">${text}${icon('arrow',17)}</a>`;
 }
-
-// ── Página inicial (layout de portal) ────────────────────────
-/** Imagem da notícia ou, sem foto, um bloco colorido com o ícone da editoria. */
-function mediaBox(item, extra = '') {
-  const cat = categoryOf(item.category);
-  const image = safeImage(item.image);
-  const icon = escapeHtml(cat.icon || '📰');
-  return `<span class="media ${extra}${image ? '' : ' no-img'}" data-icon="${icon}" style="--c:${escapeHtml(cat.color)}">${
-    image
-      ? `<img class="item-img" src="${escapeHtml(image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
-      : `<span class="feat-media-mark">${icon}</span>`}</span>`;
+function arrows(prefix,label) {
+  return [-1,1].map(dir=>`<button class="icon circle" data-action="${prefix}" data-value="${dir}" aria-label="${label} ${dir===1?'seguinte':'anterior'}">${icon(dir===1?'right':'left',18)}</button>`).join('');
 }
-
-function tagHtml(item, small = false) {
-  const cat = categoryOf(item.category);
-  return `<span class="tag${small ? ' tag-sm' : ''}" style="--c:${escapeHtml(cat.color)}">${escapeHtml(cat.label)}</span>`;
+function heroHtml(news) {
+  if(!news.length) return '';
+  const slides = news.map((n,i)=>`<article class="hero-slide${i===0?' active':''}" aria-hidden="${i!==0}" ${i?'inert':''}>
+    ${media(n,i?'lazy':'priority')}
+    <div class="hero-body">
+      <span class="flag${n.importance==='urgent'?' badge-urgent':''}">${h(n.importance==='urgent'?'Urgente':catLabel(n.category))}</span>
+      <h2 class="hero-title${n.title.length>90?' long':''}"><a ${attributes(n)}>${h(n.title.replace(/^urgente\s*[:–-]\s*/i,''))}</a></h2>
+      <p class="byline">${h(n.source)}<i></i>${icon('clock',15)}${timeTag(n)}${n.also?.length?`<i></i>${n.also.length+1} fontes`:''}</p>
+    </div>${bookmark(n,true)}</article>`).join('');
+  const dots = news.map((n,i)=>`<button data-action="hero-go" class="hero-dot" data-value="${i}" aria-label="Manchete ${i+1}" aria-current="${i===0}"></button>`).join('');
+  return `<section class="hero" id="hero" aria-label="Manchetes" aria-roledescription="carrossel">${slides}
+    ${news.length>1 ? `<div class="hero-foot"><div class="dots">${dots}</div><div class="controls">${arrows('slide','Manchete')}</div></div>`:''}</section>`;
 }
-
-function linkAttrs(item) {
-  return `href="${escapeHtml(safeUrl(item.link) || '#')}" data-action="open-panel" data-id="${escapeHtml(item.id)}"`;
-}
-
 function latestHtml(list) {
-  if (!list?.length) return '';
-  return `
-    <section class="latest" aria-label="Últimas notícias">
-      ${list.map(n => `
-        <a class="latest-item" ${linkAttrs(n)}>
-          ${mediaBox(n, 'latest-media')}
-          <span class="latest-text">
-            <strong>${escapeHtml(n.title)}</strong>
-            <small>${escapeHtml(categoryOf(n.category).label)} <i>•</i> ${escapeHtml(formatRelativeDate(n.date))}</small>
-          </span>
-        </a>`).join('')}
-    </section>`;
+  if(!list.length) return '';
+  return `<section class="latest">
+    <div class="block-head"><h2>${icon('radio',24)}Últimas notícias</h2>${more('latest')}</div>
+    <div class="latest-list">${list.map(n=>`<a class="recent" ${attributes(n)}>
+      <div>${meta(n)}<h3>${h(n.title)}</h3></div>${media(n)}</a>`).join('')}</div>
+  </section>`;
 }
-
-function heroHtml(featured, counts = {}, todayCounts = {}, jogos = null) {
-  if (!featured?.length) return '';
-  const slides = featured.map((n, i) => {
-    const id = escapeHtml(n.id);
-    const isFav = Store.isFavorite(n.id);
-    const sources = n.also?.length ? ` <i>•</i> ${n.also.length + 1} fontes` : '';
-    return `
-      <article class="hero-slide${i === 0 ? ' active' : ''}" id="card-${id}" aria-hidden="${i === 0 ? 'false' : 'true'}">
-        ${mediaBox(n, 'hero-media')}
-        <span class="hero-shade"></span>
-        <div class="hero-top">${tagHtml(n)}${badgeHtml(n.importance)}</div>
-        <div class="hero-body">
-          <div class="hero-eyebrow">${escapeHtml(n.source)} <i>•</i> ${escapeHtml(formatRelativeDate(n.date))}${sources}</div>
-          <h2 class="hero-title"><a ${linkAttrs(n)}>${escapeHtml(n.title)}</a></h2>
-          ${n.summary ? `<p class="hero-summary">${escapeHtml(n.summary)}</p>` : ''}
-          <div class="hero-actions">
-            <button type="button" class="btn-light" data-action="open-panel" data-id="${id}">Ler resumo
-              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            </button>
-            <button type="button" class="icon-btn on-dark ${isFav ? 'active' : ''}" id="fav-${id}" data-action="favorite" data-id="${id}" aria-pressed="${isFav}" aria-label="Favoritar" title="Favoritar">
-              <svg width="17" height="17" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
-            </button>
-          </div>
-        </div>
-      </article>`;
-  }).join('');
-
-  const dots = featured.length > 1
-    ? `<div class="hero-dots" role="group" aria-label="Escolher destaque">${featured.map((_, i) =>
-        `<button type="button" class="hero-dot${i === 0 ? ' active' : ''}" data-action="hero-go" data-value="${i}" aria-label="Destaque ${i + 1}"></button>`).join('')}</div>`
-    : '';
-
-  const rows = Object.entries(CATEGORIES).filter(([k]) => k !== 'all').map(([key, c]) => {
-    const today = todayCounts[key] || 0;
-    return `
-      <button type="button" class="score-row" data-action="category" data-value="${escapeHtml(key)}" style="--c:${escapeHtml(c.color)}">
-        <span class="score-meta">${today ? `${today} ${today === 1 ? 'nova' : 'novas'} hoje` : 'Sem novidades hoje'}</span>
-        <span class="score-main">
-          <span class="score-ico" aria-hidden="true">${escapeHtml(c.icon || '•')}</span>
-          <span class="score-name">${escapeHtml(c.label)}</span>
-          <span class="score-num">${Number(counts[key] || 0)}</span>
-        </span>
-      </button>`;
-  }).join('');
-
-  return `
-    <section class="hero-grid" aria-label="Destaques">
-      <div class="hero" id="hero">${slides}${dots}</div>
-      ${jogos ? gamesPanelHtml(jogos) : `<aside class="hero-panel" aria-label="Painel do dia">
-        <div class="hero-panel-head"><h3>Painel do dia</h3><button type="button" data-action="category" data-value="all">Ver todas</button></div>
-        <div class="score-list">${rows}</div>
-      </aside>`}
-    </section>`;
+function tile(n) {
+  return `<article class="tile">
+    <a ${attributes(n)}>${media(n)}${meta(n)}<h3>${h(n.title)}</h3></a>${bookmark(n,true)}
+  </article>`;
 }
-
-function mosaicHtml(list, top) {
-  if (!list?.length && !top?.length) return '';
-  const tiles = (list || []).map(n => `
-    <a class="tile" ${linkAttrs(n)} style="--c:${escapeHtml(categoryOf(n.category).color)}">
-      ${mediaBox(n, 'tile-media')}
-      <span class="tile-shade"></span>
-      ${tagHtml(n, true)}
-      <span class="tile-body"><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(formatRelativeDate(n.date))}</small></span>
-    </a>`).join('');
-
-  const ranked = (top || []).map((n, i) => `
-    <li>
-      <a class="top-row" ${linkAttrs(n)}>
-        <span class="top-num" aria-hidden="true">${i + 1}</span>
-        <span class="top-text">${badgeHtml(n.importance) ? `<span class="top-badge">${badgeHtml(n.importance)}</span>` : ''}<strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(formatRelativeDate(n.date))} <i>•</i> ${escapeHtml(n.source)}</small></span>
-        ${mediaBox(n, 'top-thumb')}
-      </a>
-    </li>`).join('');
-
-  return `
-    <div class="split">
-      ${tiles ? `
-      <section class="block" aria-label="Não perca">
-        <div class="block-head"><h3 class="block-title">Não perca</h3></div>
-        <div class="mosaic mosaic-${Math.min(list.length, 5)}">${tiles}</div>
-      </section>` : '<div></div>'}
-      ${ranked ? `
-      <aside class="block top-stories" aria-label="Principais notícias">
-        <div class="block-head"><h3 class="block-title">Principais notícias</h3>
-          <button type="button" class="section-more" data-action="category" data-value="all">Ver todas</button></div>
-        <ol>${ranked}</ol>
-      </aside>` : ''}
-    </div>`;
+function categorySection({category:k,items:[first,...rest]}) {
+  return `<section class="editorial" style="--cat:${plainColor(k)}">
+    <div class="block-head"><h2>${h(catLabel(k))}</h2>${more(k)}</div>
+    <a class="lead-link" ${attributes(first)}>${media(first)}
+      <div><span class="meta">${h(first.source)}<i></i>${timeTag(first)}</span><h3>${h(first.title)}</h3></div></a>
+    ${rest.map(n=>`<a class="sub-link" ${attributes(n)}><h3>${h(n.title)}</h3>
+    <span class="meta">${h(n.source)}<i></i>${timeTag(n)}</span></a>`).join('')}</section>`;
 }
-
-function categoryBlockHtml(cat, section) {
-  const [first, ...rest] = section.items;
-  const big = `
-    <a class="feature-big" ${linkAttrs(first)} style="--c:${escapeHtml(cat.color)}">
-      ${mediaBox(first, 'feature-media')}
-      <span class="tile-shade"></span>
-      ${badgeHtml(first.importance) ? `<span class="feature-badge">${badgeHtml(first.importance)}</span>` : ''}
-      <span class="tile-body">
-        <strong>${escapeHtml(first.title)}</strong>
-        <small>${escapeHtml(first.source)} <i>•</i> ${escapeHtml(formatRelativeDate(first.date))}</small>
-      </span>
-    </a>`;
-  const side = rest.map(n => `
-    <a class="feature-row" ${linkAttrs(n)}>
-      ${mediaBox(n, 'feature-thumb')}
-      <span class="feature-text"><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(n.source)} <i>•</i> ${escapeHtml(formatRelativeDate(n.date))}</small></span>
-    </a>`).join('');
-
-  return `
-    <section class="block cat-block${rest.length ? '' : ' solo'}" style="--c:${escapeHtml(cat.color)}">
-      <div class="block-head">
-        <h3 class="block-title">${escapeHtml(cat.label)} <span class="section-count">${Number(section.total)}</span></h3>
-        <button type="button" class="section-more" data-action="category" data-value="${escapeHtml(section.category)}">Ver todas</button>
-      </div>
-      <div class="feature-grid">${big}${side ? `<div class="feature-side">${side}</div>` : ''}</div>
-    </section>`;
+function renderHome() {
+  const {featured,latest,tiles,sections} = State.home;
+  if(!featured.length) return emptyStateHtml('book','Ainda não há notícias','As notícias aparecerão aqui após a primeira coleta.',retry);
+  return `<h1 class="sr">Tem News · Notícias em destaque</h1>
+    <div class="lead${latest.length?'':' solo'}">${heroHtml(featured)}${latestHtml(latest)}</div>
+    ${tiles.length?`<section class="highlights">
+      <div class="block-head"><h2><span class="slashes" aria-hidden="true"></span>Destaques</h2>
+        <div class="controls" id="railControls">${arrows('scroll-rail','Destaque')}</div></div>
+      <div class="rail scroller" id="rail">${tiles.map(tile).join('')}</div>
+    </section>`:''}
+    <div id="scoreboard">${jogosDeHoje()?gamesPanelHtml(State.jogos):''}</div>
+    <div class="sections">${sections.map(categorySection).join('')}</div>
+    <div class="end">${more('latest','Ver todas as notícias')}</div>`;
 }
+let heroIndex = 0;
+function heroGo(i) {
+  const slides = $$('.hero-slide');
+  if (!slides.length) return;
+  heroIndex = (i + slides.length) % slides.length;
+  slides.forEach((s,k)=>{
+    const active = k === heroIndex;
+    if(active) revealImage($('img',s));
+    s.inert = !active;
+    s.setAttribute('aria-hidden',String(!active));
+    s.classList.toggle('active',active);
+  });
+  $$('.hero-dot').forEach((d,k)=>d.setAttribute('aria-current',String(k===heroIndex)));
+}
+function railStatus() {
+  const rail = $('#rail');
+  if(!rail) return;
+  const max=rail.scrollWidth-rail.clientWidth;
+  $('#railControls').hidden = max < 2;
+  const [prev,next]=$$('[data-action="scroll-rail"]');
+  prev.disabled = rail.scrollLeft < 2;
+  next.disabled = rail.scrollLeft >= max-2;
+}
+function scrollRail(dir) {
+  const rail = $('#rail');
+  const step=$('.tile',rail).offsetWidth+parseFloat(getComputedStyle(rail).gap);
+  rail.scrollBy({left:dir*step*Math.max(1,Math.round(rail.clientWidth/step)),behavior:reduceMotion.matches?'instant':'smooth'});
+}
+let touch;
+function blockHorizontalPan(e) {
+  if(!touch || !e.cancelable || e.touches.length!==1)return;
+  const dx=Math.abs(e.touches[0].clientX-touch.clientX);
+  const dy=Math.abs(e.touches[0].clientY-touch.clientY);
+  if(dx>6 && dx>dy*1.5)e.preventDefault();
+}
+main.addEventListener('touchcancel',()=>{touch=null;});
+main.addEventListener('touchstart',e=>{
+  touch=e.target.closest('#hero') && e.touches.length===1 ? e.touches[0] : null;
+},{passive:true});
+main.addEventListener('touchend',e=>{
+  if(!touch) return;
+  const x=e.changedTouches[0].clientX-touch.clientX, y=e.changedTouches[0].clientY-touch.clientY;
+  if (Math.abs(x)>45 && Math.abs(x)>Math.abs(y)*1.6) heroGo(heroIndex+(x<0?1:-1));
+  touch=null;
+},{passive:true});
 
-// ── Jogos de hoje ────────────────────────────────────────────
-/** Jogos válidos para hoje (o arquivo pode ser de ontem se a coleta ainda não rodou). */
+// Jogos e busca
 function jogosDeHoje() {
   const j = State.jogos;
   if (!j?.jogos?.length) return null;
-  return j.data === new Date().toLocaleDateString('sv-SE') ? j : null;
+  return j.data === new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}) ? j : null;
 }
 
 function formatHora(iso) {
@@ -526,7 +320,7 @@ function bigGameHtml(g, kind) {
   const hasScore = g.golsCasa !== null && g.golsFora !== null;
   const minuto = g.statusTxt === 'HT' ? 'Intervalo' : g.minuto ? `${Number(g.minuto)}'` : 'Em andamento';
   const pill = kind === 'live'
-    ? `<span class="big-pill big-pill-live"><b class="live-dot" aria-hidden="true"></b>AO VIVO · ${escapeHtml(minuto)}</span>`
+    ? `<span class="big-pill big-pill-live"><b class="live-dot" aria-hidden="true"></b>EM JOGO · ${escapeHtml(minuto)}</span>`
     : `<span class="big-pill">${escapeHtml(contagemRegressiva(g.inicio))} · ${escapeHtml(formatHora(g.inicio))}</span>`;
   const placar = kind === 'live' && hasScore
     ? `<span class="big-score">${Number(g.golsCasa)}<i>×</i>${Number(g.golsFora)}</span>`
@@ -546,7 +340,7 @@ function featuredGamesHtml(jogos) {
   const live = jogos.filter(g => g.status === 'ao_vivo');
   if (live.length) {
     return `<section class="big-games" aria-label="Jogos ao vivo agora">
-      <h3 class="big-title"><b class="live-dot" aria-hidden="true"></b>Ao vivo agora</h3>
+      <h3 class="big-title"><b class="live-dot" aria-hidden="true"></b>Em andamento</h3>
       <div class="big-grid">${live.slice(0, 4).map(g => bigGameHtml(g, 'live')).join('')}</div></section>`;
   }
   const next = jogos.filter(g => g.status === 'agendado' && new Date(g.inicio) > Date.now() - 5 * 60000)
@@ -558,10 +352,10 @@ function featuredGamesHtml(jogos) {
 
 function gamesPanelHtml(j) {
   const rank = g => (g.status === 'ao_vivo' ? 0 : g.status === 'agendado' ? 1 : g.status === 'encerrado' ? 2 : 3);
-  const top = [...j.jogos].sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? new Date(b.inicio) - new Date(a.inicio) : new Date(a.inicio) - new Date(b.inicio))).slice(0, 5);
+  const top = [...j.jogos].sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? new Date(b.inicio) - new Date(a.inicio) : new Date(a.inicio) - new Date(b.inicio))).slice(0, 3);
   return `
-    <aside class="hero-panel games-panel" aria-label="Jogos de hoje">
-      <div class="hero-panel-head"><h3>Jogos de hoje</h3><button type="button" data-action="category" data-value="jogos">Ver todos (${j.jogos.length})</button></div>
+    <aside class="games-panel" aria-label="Jogos de hoje">
+      <div class="block-head"><h3>Jogos de hoje</h3><button type="button" data-action="category" data-value="jogos">Ver todos (${j.jogos.length})</button></div>
       <div class="score-list">${top.map(g => gameHtml(g)).join('')}</div>
       <div class="games-foot">Atualizado às ${escapeHtml(formatHora(j.atualizadoEm))}</div>
     </aside>`;
@@ -569,22 +363,20 @@ function gamesPanelHtml(j) {
 
 function renderJogos(content) {
   const j = State.jogos;
-  if (!j) {
-    content.innerHTML = emptyStateHtml('⚽', 'Jogos ainda não configurados',
-      'Para mostrar os jogos de hoje, crie a chave grátis da API-Football e salve no GitHub como API_FOOTBALL_KEY (veja o LEIA-ME).');
-    return;
-  }
-  if (j.erro) {
-    content.innerHTML = emptyStateHtml('⚠️', 'Não foi possível buscar os jogos',
-      `A API respondeu: ${j.erro}. Confira a chave API_FOOTBALL_KEY no GitHub e rode a atualização de novo.`);
-    return;
-  }
   const hoje = jogosDeHoje();
   if (!hoje) {
-    content.innerHTML = emptyStateHtml('⚽', 'Sem jogos dos seus campeonatos hoje',
-      j.data === new Date().toLocaleDateString('sv-SE')
-        ? 'Nenhum jogo de Brasileirão, Copa do Brasil, Libertadores ou Europa na data de hoje.'
-        : 'Os jogos de hoje aparecem na próxima atualização do robô (a cada ~30 minutos).');
+    const ok = j?.data === new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}) && !j?.erro;
+    const title = ok ? 'Sem partidas programadas para hoje' : 'Agenda indisponível no momento';
+    const info = ok ? 'Nenhum dos campeonatos acompanhados tem partida nesta data.'
+      : 'Os horários e placares vão aparecer aqui assim que a agenda estiver disponível.';
+    const recents = items().filter(n=>n.category==='futebol').slice(0,4);
+    content.innerHTML = `<h1 class="section-title">Jogos de hoje</h1>
+      <div class="agenda" style="margin-top:22px">${icon('ball',36)}
+        <div><h2>${title}</h2><p>${info}</p></div>
+        <button class="text-link" data-action="refresh">${icon('refresh',16)} Atualizar</button>
+      </div>
+      ${recents.length?`<section><div class="block-head"><h2>Últimas do futebol</h2>${more('futebol')}</div>
+        <div class="rail scroller">${recents.map(tile).join('')}</div></section>`:more('all','Voltar ao início')}`;
     return;
   }
   const ligas = [];
@@ -602,7 +394,7 @@ function renderJogos(content) {
   const dia = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
   content.innerHTML = `
     <div class="section-header">
-      <h3 class="section-title">Jogos de hoje <span class="section-count">${hoje.jogos.length}</span></h3>
+      <h1 class="section-title">Jogos de hoje <span class="section-count">${hoje.jogos.length}</span></h1>
     </div>
     <p class="games-note">${escapeHtml(dia)} · atualizado às ${escapeHtml(formatHora(hoje.atualizadoEm))}. Os placares são atualizados pelo robô a cada ~30 minutos, então podem ter pequeno atraso.</p>
     ${featuredGamesHtml(hoje.jogos.filter(g => State.jogosLeague === 'all' || String(g.ligaId) === State.jogosLeague))}
@@ -610,662 +402,6 @@ function renderJogos(content) {
     ${groups}`;
 }
 
-async function loadJogos() {
-  State.jogos = await API.jogos();
-  markLive();
-  const view = currentView();
-  if (view === 'home' || view === 'jogos') render();
-}
-
-function updateTopTrend(trends) {
-  const wrap = $('#topTrendWrap');
-  const btn = $('#topTrend');
-  if (!wrap || !btn) return;
-  const t = trends?.[0];
-  wrap.hidden = !t;
-  if (t) { btn.textContent = t.title; btn.dataset.q = t.title; }
-}
-
-// Pontinho vermelho em "Jogos" quando há partida em andamento
-function markLive() {
-  const live = !!State.jogos?.jogos?.some(g => g.status === 'ao_vivo');
-  $$('[data-value="jogos"]').forEach(el => el.classList.toggle('has-live', live));
-}
-
-// Botão "voltar ao topo"
-/* Temperatura da cidade (Open-Meteo, sem chave) */
-function initClima() {
-  const el = document.getElementById('topClima');
-  if (!el) return;
-  const CIDADE = { nome: 'Catolé do Rocha', lat: -6.3411, lon: -37.7456 };
-  const icone = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 67 ? '🌧️' : c <= 77 ? '❄️' : c <= 82 ? '🌦️' : '⛈️';
-  const mostra = d => { el.innerHTML = `<span aria-hidden="true">${icone(d.c)}</span>${Math.round(d.t)}°<small>${CIDADE.nome}</small>`; el.hidden = false; };
-  let cache = null;
-  try { cache = JSON.parse(localStorage.getItem('tn-clima2') || 'null'); } catch (e) {}
-  if (cache) mostra(cache);
-  const buscar = async () => {
-    if (cache && Date.now() - cache.at < 600000) return;
-    try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CIDADE.lat}&longitude=${CIDADE.lon}&current=temperature_2m,weather_code&timezone=auto`);
-      if (!r.ok) return;
-      const j = await r.json();
-      cache = { t: j.current.temperature_2m, c: j.current.weather_code, at: Date.now() };
-      try { localStorage.setItem('tn-clima2', JSON.stringify(cache)); } catch (e) {}
-      mostra(cache);
-    } catch (e) { /* sem rede: mantém o último valor */ }
-  };
-  buscar();
-  setInterval(buscar, 600000);
-}
-
-function initToTop() {
-  const btn = $('#toTop');
-  if (!btn) return;
-  let ticking = false;
-  window.addEventListener('scroll', () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => { btn.classList.toggle('show', window.scrollY > 900); ticking = false; });
-  }, { passive: true });
-  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
-}
-
-// Deslizar o dedo no destaque troca de notícia
-function initHeroSwipe() {
-  let x0 = null, y0 = 0;
-  document.addEventListener('touchstart', e => {
-    const hero = e.target.closest && e.target.closest('#hero');
-    if (!hero) { x0 = null; return; }
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
-  }, { passive: true });
-  document.addEventListener('touchend', e => {
-    if (x0 === null) return;
-    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-    x0 = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { heroGo(heroIndex + (dx < 0 ? 1 : -1)); heroStart(); }
-  }, { passive: true });
-}
-
-// ── Carrossel do destaque ────────────────────────────────────
-let heroIndex = 0;
-let heroTimer = null;
-
-function heroGo(i) {
-  const slides = $$('.hero-slide');
-  if (!slides.length) return;
-  heroIndex = (i + slides.length) % slides.length;
-  slides.forEach((s, k) => {
-    s.classList.toggle('active', k === heroIndex);
-    s.setAttribute('aria-hidden', String(k !== heroIndex));
-  });
-  $$('.hero-dot').forEach((d, k) => {
-    d.classList.toggle('active', k === heroIndex);
-    if (k === heroIndex) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
-  });
-}
-
-function heroStop() { clearInterval(heroTimer); heroTimer = null; }
-
-function heroStart() {
-  heroStop();
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if ($$('.hero-slide').length < 2) return;
-  heroTimer = setInterval(() => {
-    const hero = $('#hero');
-    if (!hero || document.hidden || hero.matches(':hover, :focus-within')) return;
-    heroGo(heroIndex + 1);
-  }, 7000);
-}
-
-function renderHome(content) {
-  const h = State.home;
-  if (!h) { content.innerHTML = renderSkeletons(6); return; }
-
-  updateTopTrend(h.trends);
-  const parts = [
-    latestHtml(h.latest),
-    heroHtml(h.featured, h.counts, h.todayCounts, jogosDeHoje()),
-  ];
-  if (h.trends?.length) parts.push(renderTrends(h.trends));
-  parts.push(mosaicHtml(h.dontMiss, h.top));
-  for (const s of h.sections || []) {
-    const cat = CATEGORIES[s.category];
-    if (!cat) continue;
-    parts.push(categoryBlockHtml(cat, s));
-  }
-
-  const html = parts.join('');
-  content.innerHTML = html.trim() ? html : emptyStateHtml(
-    '🗞️', 'Ainda não há notícias', 'A coleta é atualizada automaticamente. Tente novamente em instantes.');
-  heroGo(Math.min(heroIndex, Math.max(0, $$('.hero-slide').length - 1)));
-  heroStart();
-}
-
-function topicBarHtml() {
-  if (!State.topics.length) return '';
-  const chip = (id, label, n) => `<button type="button" class="filter-btn${State.topic === id ? ' active' : ''}" data-action="topic" data-value="${escapeHtml(id)}">${escapeHtml(label)}${n != null ? ` <small>${n}</small>` : ''}</button>`;
-  return `<div class="filters-bar topic-bar" aria-label="Assuntos da editoria"><span class="topic-label">Assuntos</span>${chip('all', 'Todos')}${State.topics.map(t => chip(t.id, t.label, t.n)).join('')}</div>`;
-}
-
-function renderList(content) {
-  const { items, hasMore, total } = State.list;
-  const cat = categoryOf(State.category);
-
-  if (!items.length) {
-    content.innerHTML = topicBarHtml() + emptyStateHtml('⌕', 'Nenhuma notícia encontrada',
-      'Tente outro filtro ou volte mais tarde.');
-    return;
-  }
-
-  const filterLabel = { today: 'hoje', '24h': 'últimas 24h', urgent: 'urgentes', high: 'destaques' }[State.filter];
-  const topicLabel = State.topic !== 'all' ? State.topics.find(t => t.id === State.topic)?.label : '';
-  const title = State.category === 'all' ? 'Todas as notícias' : cat.label;
-  content.innerHTML = `
-    <div class="section-header">
-      <h3 class="section-title"><span class="sec-dot" style="background:${escapeHtml(cat.color)}"></span>${escapeHtml(title)}${topicLabel ? ` · ${escapeHtml(topicLabel)}` : ''}${filterLabel ? ` (${escapeHtml(filterLabel)})` : ''}
-        <span class="section-count">${total}</span></h3>
-    </div>
-    ${topicBarHtml()}
-    <div class="news-grid${State.category !== 'all' ? ' hide-cat' : ''}">${items.map(n => renderCard(n)).join('')}</div>
-    ${hasMore ? loadMoreHtml : ''}`;
-}
-
-// ── Cabeçalho, menu e contadores ─────────────────────────────
-function buildChrome() {
-  const editorias = Object.entries(CATEGORIES).filter(([key]) => key !== 'all');
-
-  $('#categoryNav').innerHTML = editorias.map(([key, c]) => `
-    <button type="button" class="nav-item" data-action="category" data-value="${escapeHtml(key)}">
-      <span class="nav-emoji" aria-hidden="true">${escapeHtml(c.icon || '•')}</span>
-      <span class="nav-text">${escapeHtml(c.label)}</span>
-      <span class="nav-badge" id="badge-${escapeHtml(key)}">0</span>
-    </button>`).join('');
-
-  $('#footerCats').innerHTML = '<h4>Editorias</h4>' + editorias.map(([key, c]) =>
-    `<a href="#${escapeHtml(key)}" data-action="category" data-value="${escapeHtml(key)}">${escapeHtml(c.label)}</a>`).join('');
-
-  $('#categoryTabs').innerHTML =
-    `<button type="button" class="tab active" role="tab" aria-selected="true" data-action="category" data-value="all">Todas</button>` +
-    editorias.map(([key, c]) =>
-      `<button type="button" class="tab" role="tab" aria-selected="false" data-action="category" data-value="${escapeHtml(key)}">${escapeHtml(c.label)}</button>`
-    ).join('');
-}
-
-function updateChrome() {
-  $$('[data-action="category"]').forEach(el => {
-    const active = el.dataset.value === State.category
-      && !(el.dataset.value === 'all' && el.classList.contains('tab') && State.filter !== 'all');
-    if (el.classList.contains('nav-item') || el.classList.contains('tab')) {
-      el.classList.toggle('active', active);
-      if (el.classList.contains('tab')) el.setAttribute('aria-selected', String(active));
-    }
-  });
-  $$('.mobile-nav-item').forEach(el => {
-    const active = el.dataset.navGroup === 'categories'
-      ? !['all', 'favorites', 'history', 'jogos'].includes(State.category)
-      : el.dataset.value === State.category;
-    el.classList.toggle('active', active);
-    if (active) el.setAttribute('aria-current', 'page');
-    else el.removeAttribute('aria-current');
-  });
-  markLive();
-  $$('.filter-btn').forEach(el => el.classList.toggle('active', el.dataset.value === State.filter));
-  $$('[data-action="go-filter"]').forEach(el =>
-    el.classList.toggle('active', State.category === 'all' && State.filter === el.dataset.value));
-
-  const { counts, total, todayCount, lastUpdated } = State.meta;
-  $('#badge-all').textContent = total;
-  $('#badge-favorites').textContent = Store.getFavoritesCount();
-  $('#badge-history').textContent = Store.getHistoryCount();
-  Object.keys(CATEGORIES).forEach(key => {
-    if (key === 'all') return;
-    const badge = $(`#badge-${key}`);
-    if (badge) badge.textContent = counts[key] || 0;
-    const chip = $(`#chip-${key}`);
-    if (chip) chip.textContent = counts[key] || 0;
-  });
-  const today = $('#todayCount');
-  if (today) today.textContent = todayCount;
-  $('#lastUpdated').textContent = lastUpdated ? formatDateTime(lastUpdated) : '—';
-  const topUpdated = $('#lastUpdatedTop');
-  if (topUpdated) topUpdated.textContent = lastUpdated ? `Atualizado ${formatDateTime(lastUpdated)}` : 'Buscar atualizações';
-
-  const label = { all: null, favorites: 'Favoritos', history: 'Histórico', jogos: 'Jogos de hoje' }[State.category] ?? categoryOf(State.category).label;
-  document.title = label ? `${label} | Tem News` : 'Tem News | Economia, futebol, política e IA';
-}
-
-function applyMeta(data) {
-  State.meta = {
-    counts: data.counts || {},
-    total: data.total ?? 0,
-    todayCount: data.todayCount ?? 0,
-    lastUpdated: data.lastUpdated || null,
-  };
-  updateChrome();
-  const put = (id, v) => { const el = $(id); if (el) el.textContent = v; };
-  put('#statTotal', State.meta.total.toLocaleString('pt-BR'));
-  put('#statToday', State.meta.todayCount.toLocaleString('pt-BR'));
-  put('#statCats', Object.keys(CATEGORIES).filter(k => k !== 'all').length);
-}
-
-// ── Carregamento de dados ────────────────────────────────────
-async function loadHome({ force = false, silent = false } = {}) {
-  const req = ++State.reqId;
-  if (!silent) { State.loading = true; State.error = null; render(); }
-  $('#btnRefresh')?.classList.add('loading');
-
-  try {
-    if (force) API.clearCache();
-    const data = await API.get('/api/home');
-    if (req !== State.reqId) return;
-    State.home = data;
-    (data.sections || []).forEach(s => remember(s.items));
-    remember(data.featured); remember(data.latest); remember(data.dontMiss); remember(data.top);
-    State.error = null;
-    applyMeta(data);
-    if (force) showToast('Notícias atualizadas', 'success');
-  } catch (e) {
-    if (req !== State.reqId) return;
-    console.warn('[TabNews]', e);
-    if (silent) return;
-    if (State.home) showToast('Não foi possível atualizar. Mostrando as últimas notícias carregadas.', 'error');
-    else State.error = describeError(e);
-  } finally {
-    if (req === State.reqId) {
-      State.loading = false;
-      render();
-      $('#btnRefresh')?.classList.remove('loading');
-    }
-  }
-}
-
-async function loadList({ reset = true, force = false } = {}) {
-  const req = ++State.reqId;
-  if (reset) {
-    State.list = { items: [], page: 1, hasMore: false, total: 0 };
-    State.loading = true;
-    State.error = null;
-    render();
-  }
-  const page = reset ? 1 : State.list.page + 1;
-  $('#btnRefresh')?.classList.add('loading');
-
-  try {
-    if (force) API.clearCache();
-    const params = new URLSearchParams({ limit: CONFIG.PAGE_SIZE, page });
-    if (State.category !== 'all') params.set('category', State.category);
-    if (State.filter !== 'all') params.set('filter', State.filter);
-    if (State.topic !== 'all') params.set('topic', State.topic);
-
-    const res = await API.get(`/api/news?${params}`);
-    if (reset) {
-      State.topics = State.category === 'all' || State.category === 'favorites' || State.category === 'history'
-        ? [] : (await API.get(`/api/topics?category=${encodeURIComponent(State.category)}`)).topics || [];
-      if (State.topic !== 'all' && !State.topics.some(t => t.id === State.topic)) State.topic = 'all';
-    }
-    if (req !== State.reqId) return;
-    remember(res.items);
-    State.list = {
-      items: reset ? res.items : [...State.list.items, ...res.items],
-      page, hasMore: res.hasMore, total: res.total,
-    };
-    if (force) showToast('Notícias atualizadas', 'success');
-  } catch (e) {
-    if (req !== State.reqId) return;
-    console.warn('[TabNews]', e);
-    if (reset) State.error = describeError(e);
-    else showToast('Não foi possível carregar mais notícias', 'error');
-  } finally {
-    if (req === State.reqId) {
-      State.loading = false;
-      render();
-      $('#btnRefresh')?.classList.remove('loading');
-    }
-  }
-}
-
-async function loadMeta() {
-  try {
-    applyMeta(await API.get('/api/dashboard'));
-  } catch (e) {
-    console.warn('[TabNews] contadores indisponíveis', e);
-  }
-}
-
-function loadCurrent({ force = false } = {}) {
-  const view = currentView();
-  if (force) API.clearCache();
-  if (view === 'home') return loadHome({ force });
-  if (view === 'list') {
-    if (!State.home || force) loadMeta();   // deep link ou atualização manual: refaz os contadores
-    return loadList({ reset: true, force });
-  }
-  State.reqId++;                           // favoritos, histórico e jogos são locais
-  State.loading = false;
-  State.error = null;
-  if (!State.home) loadMeta();
-  if (view === 'jogos' && force) { loadJogos(); }
-  render();
-}
-
-// ── Navegação ────────────────────────────────────────────────
-const HASH_TO_CAT = { todas: 'all', favoritos: 'favorites', historico: 'history', jogos: 'jogos' };
-const CAT_TO_HASH = { all: 'todas', favorites: 'favoritos', history: 'historico', jogos: 'jogos' };
-
-function readHash() {
-  const h = decodeURIComponent(location.hash.slice(1));
-  if (HASH_TO_CAT[h]) return HASH_TO_CAT[h];
-  return CATEGORIES[h] && h !== 'all' ? h : 'all';
-}
-
-function go(category, { filter } = {}) {
-  if (State.category !== category) State.topic = 'all';
-  State.category = category;
-  if (filter !== undefined) State.filter = filter;
-  else if (category === 'favorites' || category === 'history' || category === 'jogos') State.filter = 'all';
-
-  const hash = '#' + (CAT_TO_HASH[category] || category);
-  if (location.hash !== hash) history.pushState(null, '', hash);
-
-  updateChrome();
-  closeSidebar();
-  loadCurrent();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function setFilter(filter) {
-  State.filter = State.filter === filter && filter !== 'all' ? 'all' : filter;
-  updateChrome();
-  loadCurrent();
-}
-
-// ── Menu lateral (mobile) ────────────────────────────────────
-function openSidebar() {
-  if (State.sidebarOpen) return;
-  State.sidebarTrigger = document.activeElement;
-  State.sidebarOpen = true;
-  $('#sidebar').classList.add('mobile-open');
-  $('#sidebarOverlay').classList.add('active');
-  $('#sidebarOverlay').setAttribute('aria-hidden', 'false');
-  $('#btnMobileMenu').setAttribute('aria-expanded', 'true');
-  document.body.style.overflow = 'hidden';
-  $('#mainNav .nav-item')?.focus({ preventScroll: true });
-}
-
-function closeSidebar() {
-  if (!State.sidebarOpen) return;
-  State.sidebarOpen = false;
-  $('#sidebar').classList.remove('mobile-open');
-  $('#sidebarOverlay').classList.remove('active');
-  $('#sidebarOverlay').setAttribute('aria-hidden', 'true');
-  $('#btnMobileMenu')?.setAttribute('aria-expanded', 'false');
-  document.body.style.overflow = '';
-  const trigger = State.sidebarTrigger;
-  State.sidebarTrigger = null;
-  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-}
-
-// ── Ações nos cartões ────────────────────────────────────────
-function markRead(id) {
-  const item = findItem(id);
-  if (!item) return;
-  Store.markRead(item);
-  document.getElementById(`card-${id}`)?.classList.add('read');
-  $('#badge-history').textContent = Store.getHistoryCount();
-}
-
-function toggleFavorite(id) {
-  const item = findItem(id);
-  if (!item) return;
-  const added = Store.toggleFavorite(item);
-
-  if (currentView() === 'favorites') {
-    render();
-  } else {
-    const btn = document.getElementById(`fav-${id}`);
-    if (btn) {
-      btn.classList.toggle('active', added);
-      btn.setAttribute('aria-pressed', String(added));
-      btn.setAttribute('aria-label', added ? 'Remover dos favoritos' : 'Salvar nos favoritos');
-      btn.querySelector('svg')?.setAttribute('fill', added ? 'currentColor' : 'none');
-    }
-  }
-  $('#badge-favorites').textContent = Store.getFavoritesCount();
-  refreshPanelFav();
-  showToast(added ? 'Adicionado aos favoritos' : 'Removido dos favoritos', added ? 'success' : 'default');
-}
-
-function shareItem(id) {
-  const item = findItem(id);
-  const link = safeUrl(item?.link);
-  if (!item || !link) return;
-  if (navigator.share) {
-    navigator.share({ title: item.title, url: link }).catch(() => {});
-  } else {
-    navigator.clipboard?.writeText(link)
-      .then(() => showToast('Link copiado', 'success'))
-      .catch(() => showToast('Não foi possível copiar o link', 'error'));
-  }
-}
-
-function toggleAI(btn, id) {
-  const panel = document.getElementById(`ai-${id}`);
-  if (!panel) return;
-  const open = panel.classList.toggle('visible');
-  btn.classList.toggle('open', open);
-  btn.setAttribute('aria-expanded', String(open));
-  const label = btn.querySelector('span');
-  if (label) label.textContent = open ? 'Ocultar resumo' : 'Ver resumo da IA';
-}
-
-// ── Painel lateral da notícia ────────────────────────────────
-State.panelId = null;
-
-function panelHtml(item) {
-  const cat = categoryOf(item.category);
-  const id = escapeHtml(item.id);
-  const link = safeUrl(item.link);
-  const image = safeImage(item.image);
-  const isFav = Store.isFavorite(item.id);
-  const ai = item.aiSummary;
-  const points = Array.isArray(ai?.points) && ai.points.length
-    ? '<ul class="panel-points">' + ai.points.map(p => `<li>${escapeHtml(p)}</li>`).join('') + '</ul>' : '';
-  const aiBlock = ai && (ai.summary || points)
-    ? `<div class="panel-ai"><div class="panel-ai-label">Resumo por IA</div>${ai.summary ? `<p>${escapeHtml(ai.summary)}</p>` : ''}${points}</div>` : '';
-  const also = item.also?.length
-    ? `<div class="panel-also"><div class="panel-label">Também publicado em</div>${item.also.map(a => {
-        const l = safeUrl(a.link);
-        return `<a class="panel-also-row" ${l ? `href="${escapeHtml(l)}" target="_blank" rel="noopener noreferrer"` : ''}><span>${escapeHtml(a.source)}</span><small>${escapeHtml(gapLabel(item.date, a.date))} depois</small></a>`;
-      }).join('')}</div>` : '';
-
-  return `
-    <div class="panel-media${image ? '' : ' no-img'}" data-icon="${escapeHtml(cat.icon || '')}" style="--c:${escapeHtml(cat.color)}">
-      ${image ? `<img class="item-img" src="${escapeHtml(image)}" alt="" referrerpolicy="no-referrer">` : `<span class="feat-media-mark">${escapeHtml(cat.icon || '')}</span>`}
-    </div>
-    <div class="panel-body">
-      <div class="item-meta">
-        <span class="item-cat" style="--c:${escapeHtml(cat.color)}">${escapeHtml(cat.label)}</span>
-        <span class="item-src">${escapeHtml(item.source)}</span>
-        <time class="item-date">${escapeHtml(formatDateTime(item.date))}</time>
-        ${badgeHtml(item.importance)}
-      </div>
-      <h2 class="panel-title">${escapeHtml(item.title)}</h2>
-      ${item.also?.length ? `<div class="item-also"><span class="also-first">${escapeHtml(item.source)} deu primeiro</span></div>` : ''}
-      ${item.summary ? `<p class="panel-summary">${escapeHtml(item.summary)}</p>` : ''}
-      ${aiBlock}
-      ${also}
-      <div class="panel-actions">
-        ${link ? `<a class="btn-primary" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" data-action="read" data-id="${id}">Ler matéria original</a>` : ''}
-        <button type="button" class="btn-ghost" data-action="open-reader" data-id="${id}">Modo leitura</button>
-        <button type="button" class="btn-ghost ${isFav ? 'active' : ''}" id="panel-fav" data-action="favorite" data-id="${id}" aria-pressed="${isFav}">${isFav ? 'Salvo nos favoritos' : 'Salvar nos favoritos'}</button>
-        <button type="button" class="btn-ghost" data-action="share" data-id="${id}">Compartilhar</button>
-      </div>
-      <p class="panel-note">O resumo usa só o título e o trecho publicados pela fonte. Confira a matéria original.</p>
-    </div>`;
-}
-
-function openPanel(id) {
-  const item = findItem(id);
-  if (!item) return;
-  const trigger = document.activeElement;
-  if (State.searchOpen) { saveRecent(State.lastQuery); closeSearch(); }
-  State.panelTrigger = trigger;
-  State.panelId = id;
-  markRead(id);
-  $('#panelContent').innerHTML = panelHtml(item);
-  $('#newsPanel').classList.add('open');
-  $('#panelBackdrop').classList.add('open');
-  $('#newsPanel').setAttribute('aria-hidden', 'false');
-  $('#panelContent').scrollTop = 0;
-  $('#panelClose').focus({ preventScroll: true });
-}
-
-// ── Modo de leitura (tela limpa, letra grande) ───────────────
-const READER_SIZES = [17, 19, 21, 24];
-
-function readerSize() {
-  let n = 1;
-  try { n = Number(localStorage.getItem('tn_reader_size') ?? 1); } catch { /* ignore */ }
-  return Math.min(READER_SIZES.length - 1, Math.max(0, Number.isFinite(n) ? n : 1));
-}
-
-function readerIds() {
-  const ids = [];
-  $$('#mainContent [data-action="open-panel"][data-id]').forEach(el => { if (!ids.includes(el.dataset.id)) ids.push(el.dataset.id); });
-  return ids;
-}
-
-function readerHtml(item) {
-  const cat = categoryOf(item.category);
-  const link = safeUrl(item.link);
-  const ai = item.aiSummary;
-  const points = Array.isArray(ai?.points) && ai.points.length
-    ? '<ul class="reader-points">' + ai.points.map(p => `<li>${escapeHtml(p)}</li>`).join('') + '</ul>' : '';
-  const image = safeImage(item.image);
-  return `
-    <div class="reader-meta"><span class="reader-cat">${escapeHtml(cat.label)}</span><span>${escapeHtml(item.source)}</span><time>${escapeHtml(formatDateTime(item.date))}</time></div>
-    <h1 class="reader-title">${escapeHtml(item.title)}</h1>
-    ${image ? `<img class="reader-img" src="${escapeHtml(image)}" alt="" referrerpolicy="no-referrer">` : ''}
-    ${item.summary ? `<p class="reader-text">${escapeHtml(item.summary)}</p>` : ''}
-    ${ai && (ai.summary || points) ? `<div class="reader-ai"><div class="reader-ai-label">Resumo por IA</div>${ai.summary ? `<p>${escapeHtml(ai.summary)}</p>` : ''}${points}</div>` : ''}
-    ${item.also?.length ? `<p class="reader-also">Também publicado em: ${item.also.map(a => escapeHtml(a.source)).join(', ')}</p>` : ''}
-    <div class="reader-actions">
-      ${link ? `<a class="btn-primary btn-lg" href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer" data-action="read" data-id="${escapeHtml(item.id)}">Ler matéria original</a>` : ''}
-      <button type="button" class="btn-ghost" data-action="share" data-id="${escapeHtml(item.id)}">Compartilhar</button>
-    </div>
-    <p class="reader-note">O resumo usa só o título e o trecho publicados pela fonte. Confira a matéria original.</p>`;
-}
-
-function renderReader() {
-  const item = findItem(State.readerId);
-  if (!item) return closeReader();
-  const box = $('#reader');
-  box.style.setProperty('--reader-size', READER_SIZES[readerSize()] + 'px');
-  $('#readerBody').innerHTML = readerHtml(item);
-  const ids = readerIds(), pos = ids.indexOf(State.readerId);
-  $('#readerPos').textContent = pos >= 0 ? `${pos + 1} de ${ids.length}` : '';
-  $('[data-action="reader-prev"]').disabled = pos <= 0;
-  $('[data-action="reader-next"]').disabled = pos < 0 || pos >= ids.length - 1;
-  box.scrollTop = 0;
-  box.style.setProperty('--p', '0%');
-}
-
-function openReader(id) {
-  if (!findItem(id)) return;
-  const trigger = State.panelTrigger || document.activeElement;
-  closePanel();
-  State.readerTrigger = trigger;
-  State.readerId = id;
-  markRead(id);
-  const box = $('#reader');
-  box.classList.add('open');
-  box.setAttribute('aria-hidden', 'false');
-  document.documentElement.classList.add('no-scroll');
-  renderReader();
-  $('[data-action="close-reader"]').focus({ preventScroll: true });
-}
-
-function closeReader() {
-  if (!State.readerId) return;
-  State.readerId = null;
-  const box = $('#reader');
-  box.classList.remove('open');
-  box.setAttribute('aria-hidden', 'true');
-  document.documentElement.classList.remove('no-scroll');
-  const t = State.readerTrigger;
-  State.readerTrigger = null;
-  if (t?.isConnected) t.focus({ preventScroll: true });
-}
-
-function readerNav(dir) {
-  const ids = readerIds(), pos = ids.indexOf(State.readerId);
-  const next = ids[pos + dir];
-  if (pos < 0 || !next) return;
-  State.readerId = next;
-  markRead(next);
-  renderReader();
-}
-
-function readerFont(delta) {
-  const n = Math.min(READER_SIZES.length - 1, Math.max(0, readerSize() + delta));
-  try { localStorage.setItem('tn_reader_size', String(n)); } catch { /* ignore */ }
-  if (State.readerId) $('#reader').style.setProperty('--reader-size', READER_SIZES[n] + 'px');
-}
-
-function initReader() {
-  const box = $('#reader');
-  if (!box) return;
-  box.addEventListener('scroll', () => {
-    const max = box.scrollHeight - box.clientHeight;
-    box.style.setProperty('--p', max > 0 ? Math.min(100, (box.scrollTop / max) * 100).toFixed(1) + '%' : '0%');
-  }, { passive: true });
-}
-
-function closePanel() {
-  if (!State.panelId) return;
-  State.panelId = null;
-  $('#newsPanel').classList.remove('open');
-  $('#panelBackdrop').classList.remove('open');
-  $('#newsPanel').setAttribute('aria-hidden', 'true');
-  const trigger = State.panelTrigger;
-  State.panelTrigger = null;
-  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-}
-
-function refreshPanelFav() {
-  const btn = $('#panel-fav');
-  if (!btn || !State.panelId) return;
-  const on = Store.isFavorite(State.panelId);
-  btn.classList.toggle('active', on);
-  btn.setAttribute('aria-pressed', String(on));
-  btn.textContent = on ? 'Salvo nos favoritos' : 'Salvar nos favoritos';
-}
-
-// ── Busca ────────────────────────────────────────────────────
-function openSearch() {
-  if (State.searchOpen) return;
-  if (State.sidebarOpen) closeSidebar();
-  State.searchTrigger = document.activeElement;
-  State.searchOpen = true;
-  $('#searchOverlay').classList.add('open');
-  $('#searchOverlay').setAttribute('aria-hidden', 'false');
-  renderSearchHint();
-  setTimeout(() => $('#searchInput')?.focus(), 50);
-}
-
-function closeSearch() {
-  if (!State.searchOpen) return;
-  State.searchOpen = false;
-  $('#searchOverlay').classList.remove('open');
-  $('#searchOverlay').setAttribute('aria-hidden', 'true');
-  const input = $('#searchInput');
-  if (input) input.value = '';
-  const trigger = State.searchTrigger;
-  State.searchTrigger = null;
-  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-}
-
-// ── Busca: realce, recentes, atalhos e jogos ─────────────────
 const RECENT_KEY = 'tn_recent_q';
 function recentQueries() {
   try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(r) ? r.slice(0, 5) : []; } catch { return []; }
@@ -1323,7 +459,7 @@ function searchGamesHtml(list, terms) {
     const st = jogoEstado(g);
     const placar = g.golsCasa !== null && g.status !== 'agendado' ? ` ${Number(g.golsCasa)} × ${Number(g.golsFora)}` : '';
     return `<button type="button" class="search-result-item search-game" data-action="search-jogos">
-      <div class="search-result-icon">⚽</div>
+      <div class="search-result-icon">${icon("ball")}</div>
       <div class="search-result-body">
         <div class="search-result-title">${highlight(g.casa.nome, terms)}${placar || ' ×'} ${highlight(g.fora.nome, terms)}</div>
         <div class="search-result-meta">${escapeHtml(g.liga)} · ${escapeHtml(st.txt)}</div>
@@ -1331,180 +467,439 @@ function searchGamesHtml(list, terms) {
   }).join('') + '<div class="search-group-label">Notícias</div>';
 }
 
-function renderSearchHint() {
-  const rec = recentQueries();
-  const trends = (State.home?.trends || []).slice(0, 5);
-  const chip = (q, cls = '') => `<button type="button" class="search-chip ${cls}" data-action="search-q" data-q="${escapeHtml(q)}">${escapeHtml(q)}</button>`;
-  let html = '';
-  if (rec.length) html += `<div class="search-group-label">Buscas recentes <button type="button" class="search-clear" data-action="search-clear">Limpar</button></div><div class="search-chips">${rec.map(q => chip(q)).join('')}</div>`;
-  if (trends.length) html += `<div class="search-group-label">Em alta agora</div><div class="search-chips">${trends.map(t => chip(t.title, 'hot')).join('')}</div>`;
-  $('#searchResults').innerHTML = html || '<div class="search-empty">Digite para buscar em todas as editorias</div>';
+
+// Listas e biblioteca pessoal
+function excerpt(n) {
+  const s=String(n.summary || '').trim();
+  return h(s.startsWith(n.title) ? s.slice(n.title.length).trim() : s);
 }
-
-let searchTimer;
-let searchReq = 0;
-
-function handleSearchInput(e) {
-  clearTimeout(searchTimer);
-  const q = e.target.value.trim();
-  if (q.length < 2) { searchReq++; renderSearchHint(); return; }
-  searchTimer = setTimeout(() => performSearch(q), 80);
+function aiSummary(n) {
+  const ai=n.aiSummary;
+  if(!ai?.summary && !ai?.points?.length) return '';
+  return `<div class="summary"><strong>${icon('spark',17)}Resumo por IA</strong>
+    ${ai.summary?`<p>${h(ai.summary)}</p>`:''}
+    ${Array.isArray(ai.points)?`<ul>${ai.points.map(p=>`<li>${h(p)}</li>`).join('')}</ul>`:''}</div>`;
 }
-
-async function performSearch(q) {
-  const el = $('#searchResults');
-  const req = ++searchReq;
-  State.lastQuery = q;
-  const terms = searchTerms(q);
-
-  let results;
-  try {
-    results = (await API.get(`/api/search?q=${encodeURIComponent(q)}`)).items || [];
-  } catch (e) {
-    if (req !== searchReq) return;
-    el.innerHTML = `<div class="search-empty">${escapeHtml(describeError(e))}</div>`;
-    return;
-  }
-  if (req !== searchReq) return;
-
-  const gamesList = gameMatches(q);
-  if (!results.length && !gamesList.length) {
-    el.innerHTML = `<div class="search-empty">Nenhum resultado para "${escapeHtml(q)}"</div>`;
-    return;
-  }
-  remember(results);
-  el.innerHTML = searchGamesHtml(gamesList, terms) + results.slice(0, 10).map(n => {
-    const cat = categoryOf(n.category);
-    const link = safeUrl(n.link);
-    return `
-      <a class="search-result-item" href="${escapeHtml(link || '#')}" ${link ? 'target="_blank" rel="noopener noreferrer"' : ''} data-action="open-panel" data-id="${escapeHtml(n.id)}">
-        <div class="search-result-icon"><span class="nav-icon" style="background:${escapeHtml(cat.color)}"></span></div>
-        <div class="search-result-body">
-          <div class="search-result-title">${highlight(n.title, terms)}</div>
-          <div class="search-result-meta" style="color:${escapeHtml(cat.color)}">${escapeHtml(cat.label)} · ${escapeHtml(n.source)} · ${escapeHtml(formatRelativeDate(n.date))}</div>
+function renderCard(n) {
+  return `<article class="item${seen.has(n.id)?' read':''}" data-story="${h(n.id)}">
+    <div class="item-inner">
+      <div class="item-photo">${media(n)}</div>
+      <div class="item-txt">${meta(n,true)}
+        <h2 class="item-title"><a ${attributes(n)}>${h(n.title)}</a></h2>
+        ${n.summary?`<p>${excerpt(n)}</p>`:''}
+        <div class="actions">
+          ${n.aiSummary?`<button class="text-link" data-action="toggle-ai" aria-expanded="false">${icon('spark',16)}Resumo por IA</button>`:''}
+          ${n.also?.length?`<small>${n.also.length+1} fontes</small>`:''}
+          <span class="read-mark">${icon('check',15)}Lida</span>
+          ${share(n)}${bookmark(n)}
         </div>
-      </a>`;
-  }).join('');
+      </div>
+    </div>${n.aiSummary?`<div class="inline-ai" hidden>${aiSummary(n)}</div>`:''}</article>`;
+}
+function chip(action,key,label,active,num) {
+  return `<button class="filter-btn${key===active?' active':''}" data-action="${action}" data-value="${h(key)}" aria-pressed="${key===active}">${h(label)}${num?` <small>${num}</small>`:''}</button>`;
+}
+function topicBar(key,list) {
+  const chips=ASSUNTOS.filter(t=>t.categoria===key).map(t=>({...t,n:list.filter(n=>n.topics?.includes(t.id)).length})).filter(t=>t.n);
+  if(!chips.some(t=>t.id===State.topic)) State.topic='all';
+  if(!chips.length) return '';
+  return `<div class="topic-bar scroller">${[{id:'all',label:'Todos os assuntos'},...chips].map(t=>
+    chip('topic',t.id,t.label,State.topic,t.n)).join('')}</div>`;
+}
+function listing() {
+  const {category:k,limit,filter,view}=State, saved=k==='favorites', history=k==='history';
+  const local=history||saved;
+  let list=saved?Store.getFavorites():history?Store.getHistory():k==='latest'?items():items().filter(n=>n.category===k);
+  const topics=local?'':topicBar(k,list);
+  if(!local) {
+    if(State.topic!=='all') list=list.filter(n=>n.topics?.includes(State.topic));
+    list=API._filter(list,filter);
+  } else remember(list);
+  const header=`<div class="section-header">
+    <h1 class="section-title">${h(catLabel(k))} <span class="section-count">${list.length}</span></h1>
+    ${history&&list.length?'<button class="text-link" data-action="clear-history">Limpar histórico</button>':''}
+  </div>`;
+  const toolbar=`<div class="toolbar">
+    <div class="filters scroller">${local?'':Object.entries(filters).map(([key,label])=>chip('filter',key,label,filter)).join('')}</div>
+    <div class="switcher">${['list','cards'].map((v,i)=>`<button class="icon" data-action="view" data-value="${v}" aria-pressed="${view===v}" aria-label="Ver em ${i?'cards':'lista'}">${icon(i?'grid':'list',17)}</button>`).join('')}</div>
+  </div>`+topics;
+  if(!list.length) {
+    if(local) return header+emptyStateHtml(saved?'save':'history',saved?'Nenhum favorito ainda':'Histórico vazio',
+      saved?'Use o marcador nas notícias para salvá-las aqui.':'As notícias que você abrir aparecerão aqui.',more('all','Explorar notícias'));
+    return header+toolbar+emptyStateHtml('search','Nenhuma notícia encontrada','Tente outro assunto ou período.',filter!=='all'||State.topic!=='all'?'<button class="secondary" data-action="reset">Limpar filtros</button>':more('all','Voltar ao início'));
+  }
+  State.matches=list;
+  return header+toolbar+`<div class="feed ${view}">${list.slice(0,limit).map(renderCard).join('')}</div>
+    <div class="end">${limit<list.length?'<button class="secondary" data-action="load-more">Carregar mais</button>':''}</div>`;
+}
+function loadMore(el) {
+  const grid=$('.feed');
+  const extra=State.matches.slice(State.limit,State.limit+CONFIG.PAGE_SIZE);
+  State.limit+=CONFIG.PAGE_SIZE;
+  grid.insertAdjacentHTML('beforeend',extra.map(renderCard).join(''));
+  observePhotos();
+  if (State.limit>=State.matches.length) el.remove();
+  grid.children[grid.children.length-extra.length]?.querySelector('h2 a')?.focus({preventScroll:true});
+}
+const retry='<button class="primary" data-action="refresh">Tentar de novo</button>';
+const skeleton=main.innerHTML;
+function render(enter=true) {
+  const view=State.category;
+  photos && photos.disconnect();
+  main.classList.remove('arrive');
+  if(view==='jogos') {
+    if(State.gamesLoading && !State.jogos) main.innerHTML=skeleton;
+    else renderJogos(main);
+  } else if(view==='favorites'||view==='history') main.innerHTML=listing();
+  else if(!State.home) main.innerHTML=State.error?emptyStateHtml('refresh','Não foi possível carregar as notícias',State.error,retry):skeleton;
+  else if(view==='all') {
+    main.innerHTML=renderHome();
+    $('#hero')?.addEventListener('touchmove',blockHorizontalPan,{passive:false});
+    heroGo(heroIndex);
+    $('#rail')?.addEventListener('scroll',railStatus,{passive:true});
+    railStatus();
+  } else main.innerHTML=listing();
+  observePhotos();
+  if(enter && State.ready) { void main.offsetWidth; main.classList.add('arrive'); }
+  if(State.home) State.ready=true;
 }
 
-// ── Eventos (um único ouvinte) ───────────────────────────────
-// ── Modo de exibição: lista ou cards (lembrado neste navegador) ──
-function setView(v) {
-  const mode = v === 'cards' ? 'cards' : 'list';
-  document.documentElement.dataset.view = mode;
-  document.querySelectorAll('.view-btn').forEach(b => {
-    const active = b.dataset.value === mode;
-    b.classList.toggle('active', active);
-    b.setAttribute('aria-pressed', String(active));
+function updateLabels() {
+  const {category:k,filter}=State;
+  $$('nav [data-action="category"], .head-save').forEach(el=>{
+    const active=el.dataset.value===k && (!el.dataset.filter || el.dataset.filter===filter);
+    el.classList.toggle('active',active);
+    if(active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
   });
-  try { localStorage.setItem('tn_view', mode); } catch { /* ignore */ }
+  $$('[data-value="jogos"]').forEach(el=>el.classList.toggle('has-live',!!jogosDeHoje()?.jogos.some(g=>g.status==='ao_vivo')));
+  const active=$('#nav .active');
+  if(active && $('#nav').scrollWidth>$('#nav').clientWidth)
+    $('#nav').scrollTo({left:active.offsetLeft-24,behavior:'instant'});
+  document.title=k==='all'?'Tem News | Seu radar de notícias':catLabel(k)+' | Tem News';
+}
+function buildChrome() {
+  const categories=cats();
+  const link=k=>`href="#${h(slug[k]||k)}" data-action="category" data-value="${h(k)}"`;
+  $('#categoryTabs').innerHTML=['all',...categories].map(k=>`<a class="tab" ${link(k)}>${h(catLabel(k))}</a>`).join('');
+  const row=(k,symbol,count)=>`<a class="nav-item" ${link(k)}>${icon(symbol,19)}${h(catLabel(k))}
+    <span id="badge-${h(k)}">${count??''}</span></a>`;
+  $('#mainNav').innerHTML=row('all','home',items().length)+row('latest','radio')+row('jogos','ball')+
+    row('favorites','save',favorites.size)+row('history','history',seen.size);
+  $('#categoryNav').innerHTML=categories.map(k=>row(k,catIcons[k],State.home?.counts[k]||0)).join('');
+  $('#quickFilters').innerHTML=['today','urgent','high'].map((key,i)=>`<a class="nav-item" data-action="category" data-value="latest"
+    data-filter="${key}" href="#ultimas?filtro=${key}">${icon(['calendar','bolt','star'][i],19)}${filters[key]}</a>`).join('');
+  $('#footerCats').innerHTML='<h2>Editorias</h2>'+categories.map(k=>`<a ${link(k)}>${h(catLabel(k))}</a>`).join('');
+  const trends=State.home?.trends || [];
+  $('#trending').hidden=!trends.length;
+  $('#trends').innerHTML=trends.slice(0,6).map(t=>`<button class="trend-chip" data-action="trend" data-q="${h(t.title)}">${h(t.title)}</button>`).join('');
+  const updated=State.home?.lastUpdated;
+  $('#menuStatus').textContent=$('#lastUpdated').textContent=updated?'Atualizado em '+formatDateTime(updated):'Aguardando a primeira coleta';
+  $('#btnRefresh').title='Atualizar notícias'+(updated?' · '+$('#lastUpdated').textContent:'');
+  updateLabels();
+}
+function go(key,{filter='all',topic='all',push=true}={}) {
+  closeDialogs();
+  if(key==='all'&&filter!=='all') key='latest';
+  const k=Object.hasOwn(names,key)||cats().includes(key)?key:'all';
+  State.filter=Object.hasOwn(filters,filter)?filter:'all';
+  State.category=k;
+  State.topic=topic;
+  State.limit=CONFIG.PAGE_SIZE;
+  State.jogosLeague='all';
+  heroIndex=0;
+  if(push) {
+    const params=new URLSearchParams();
+    if(State.filter!=='all')params.set('filtro',State.filter);
+    if(topic!=='all')params.set('assunto',topic);
+    const hash='#'+(slug[k]||k)+(params.size?'?'+params:'');
+    if(location.hash!==hash) history.pushState(null,'',hash);
+  }
+  render();updateLabels();
+  if(push) main.focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:'instant'});
+}
+function route() {
+  const [hash,params]=location.hash.slice(1).split('?');
+  if(hash==='mainContent') { main.focus(); return; }
+  const q=new URLSearchParams(params);
+  go(Object.keys(slug).find(k=>slug[k]===hash) || hash || 'all',
+    {filter:q.get('filtro')||'all',topic:q.get('assunto')||'all',push:false});
+}
+function setFilter(filter) { go(State.category,{filter,topic:State.topic}); }
+function setView(view) {
+  State.view=view==='cards'?'cards':'list';
+  savePreference('tn_view',State.view);
+  $('.feed')?.setAttribute('class','feed '+State.view);
+  $$('[data-action="view"]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.value===State.view)));
 }
 
+// Janelas nativas mantêm o foco no conteúdo aberto e devolvem-no ao fechar.
+function closeDialogs() { $$('dialog[open]').reverse().forEach(d=>d.close()); }
+function showWindow(id) {
+  const dialog=$('#'+id);dialog.showModal();dialog.scrollTop=0;
+}
+let toastTimer;
+function toast(msg) {
+  clearTimeout(toastTimer);
+  const area=$('#toastWrap');
+  ($('dialog[open]')||document.body).append(area);
+  area.textContent=msg;
+  area.classList.add('show');
+  toastTimer=setTimeout(()=>area.classList.remove('show'),2400);
+}
+function markRead(id) {
+  const n=findItem(id);
+  if(!n) return;
+  Store.markRead(n);seen.add(id);
+  $('#badge-history').textContent=Store.getHistoryCount();
+  $$('[data-story]').filter(el=>el.dataset.story===id).forEach(el=>el.classList.add('read'));
+}
+function updateBookmarks() {
+  $('#badge-favorites').textContent=favorites.size;
+  $$('.bookmark').forEach(el=>{
+    const saved=favorites.has(el.dataset.id);
+    el.setAttribute('aria-pressed',String(saved));
+    el.title=saved?'Remover dos favoritos':'Salvar nos favoritos';
+    el.setAttribute('aria-label',el.title);
+  });
+}
+function toggleFavorite(id) {
+  const n=findItem(id);
+  if(!n)return;
+  const added=Store.toggleFavorite(n);
+  readLibrary();updateBookmarks();
+  if(State.category==='favorites') render(false);
+  toast(added?'Notícia salva nos favoritos':'Notícia removida dos favoritos');
+}
+async function shareItem(id) {
+  const n=findItem(id),url=safeUrl(n?.link);
+  if(!url) return;
+  try {
+    if(navigator.share) await navigator.share({title:n.title,url});
+    else { await navigator.clipboard.writeText(url); toast('Link copiado'); }
+  } catch(e) { if(e.name!=='AbortError') toast('Não foi possível compartilhar o link.'); }
+}
+function story(n,reader=false) {
+  const url=safeUrl(n.link);
+  const related=(n.also||[]).filter(x=>safeUrl(x.link)).map(x=>
+    `<a target="_blank" rel="noopener noreferrer" href="${h(x.link)}">${h(x.source)}${icon('external',14)}</a>`).join('');
+  return `<div class="article-in">
+    ${meta(n,true)}
+    <h2 ${reader?'':'id="panelTitle"'}>${h(n.title)}</h2>
+    ${hasCoverPhoto(n)||useCongress(n)?media(n,'now'):''}
+    ${useCongress(n)?'<small>Imagem ilustrativa · Tiago Lubiana / Wikimedia Commons</small>':''}
+    ${excerpt(n)?`<p>${excerpt(n)}</p>`:''}
+    ${aiSummary(n)}
+    ${related?`<div class="also"><strong>Também em</strong>${related}</div>`:''}
+    <div class="article-foot">
+      ${url?`<a class="primary" href="${h(url)}" target="_blank" rel="noopener noreferrer">Ler matéria original${icon('external',19)}</a>`:''}
+      ${reader?bookmark(n)+share(n):''}
+    </div>
+    <small>${n.aiSummary?'O resumo por IA foi feito a partir do título e do trecho da fonte. Confira a matéria original.':'Trecho disponibilizado por '+h(n.source)+'. A matéria completa está no site da fonte.'}</small>
+  </div>`;
+}
+function openPanel(id) {
+  const n=findItem(id);
+  if(!n)return;
+  if($('#searchOverlay').open) {
+    saveRecent(State.lastQuery);
+    State.readerList=$$('#searchResults [data-id]').map(el=>el.dataset.id);
+    $('#searchOverlay').close();
+  } else State.readerList=[...new Set($$('a[data-action="open-panel"]',main).map(el=>el.dataset.id))];
+  State.panelId=id;markRead(id);
+  $('#panelTools').innerHTML=share(n)+bookmark(n);
+  $('#panelContent').innerHTML=story(n);
+  $('#panelContent').scrollTop=0;
+  showWindow('newsPanel');
+}
+const readerSizes=[17,19,21,24,27];
+let fontSize=Math.min(4,Math.max(0,parseInt(preference('tn_reader_size','1'),10)||0));
+function readerFont(delta) {
+  fontSize=Math.max(0,Math.min(readerSizes.length-1,fontSize+delta));
+  $('#reader').style.setProperty('--type',readerSizes[fontSize]+'px');
+  if(delta)savePreference('tn_reader_size',fontSize);
+  $$('[data-action="reader-font"]').forEach((btn,i)=>btn.disabled=i?fontSize===readerSizes.length-1:fontSize===0);
+  readerProgress();
+}
+function readerProgress() {
+  const box=$('#reader'),max=box.scrollHeight-box.clientHeight;
+  box.style.setProperty('--progress',(max>0?box.scrollTop/max*100:100)+'%');
+}
+function readerNav(dir) {
+  const list=State.readerList;
+  const i=list.indexOf(State.readerId)+dir;
+  const n=findItem(list[i]);
+  if(!n)return;
+  State.readerId=n.id;markRead(n.id);
+  $('#readerBody').innerHTML=story(n,true);
+  $('#readerPos').textContent=`${i+1} de ${list.length}`;
+  $('[data-action="reader-prev"]').disabled=!i;
+  $('[data-action="reader-next"]').disabled=i===list.length-1;
+  $('#reader').scrollTop=0;
+  readerFont(0);
+}
+
+let searchReq=0;
+function openSearch(value='') {
+  if(!$('#searchOverlay').open) { closeDialogs();showWindow('searchOverlay'); }
+  $('#searchInput').value=value;
+  $('#searchInput').focus();
+  performSearch(value);
+}
+async function performSearch(value) {
+  const q=value.trim(), req=++searchReq, box=$('#searchResults');
+  State.lastQuery=q;
+  box.scrollTop=0;
+  if(q.length<2) {
+    const list=(arr,name,clear=false)=>arr.length?`<div class="search-group-label">${name}${clear?'<button class="text-link" data-action="search-clear">Limpar</button>':''}</div>
+      <div class="chips">${arr.map(t=>`<button class="trend-chip" data-action="trend" data-q="${h(t)}">${h(t)}</button>`).join('')}</div>`:'';
+    box.innerHTML=list(recentQueries(),'Buscas recentes',true)+list((State.home?.trends||[]).map(t=>t.title),'Em alta')
+      ||'<p class="search-empty">Digite ao menos duas letras para buscar nas notícias.</p>';
+    return;
+  }
+  try {
+    const {items:results,total}=await API.get('/api/search?q='+encodeURIComponent(q));
+    if(req!==searchReq) return;
+    const terms=searchTerms(q);
+    const games=searchGamesHtml(gameMatches(q),terms);
+    remember(results);
+    box.innerHTML=games+(total?`<div class="search-group-label">${total===1?'1 resultado':total+' resultados'}${total>20?' · 20 mais relevantes':''}</div>`+results.map(n=>
+      `<a class="search-result-item" ${attributes(n)}><div>${meta(n,true)}<h3>${highlight(n.title,terms)}</h3></div>${icon('right',17)}</a>`).join(''):'');
+    if(!games&&!total)box.innerHTML=`<p class="search-empty">Nenhum resultado para “${h(q)}”.</p>`;
+  } catch(e) { if(req===searchReq)box.textContent=describeError(e); }
+}
+function updateTheme() {
+  const dark=document.documentElement.dataset.theme==='dark';
+  const btn=$('.theme');
+  btn.innerHTML=icon(dark?'sun':'moon');
+  btn.title=dark?'Usar tema claro':'Usar tema escuro';btn.setAttribute('aria-label',btn.title);
+}
 function handleClick(e) {
-  const el = e.target.closest('[data-action]');
-  if (!el) return;
-  const { action, value, id } = el.dataset;
-
-  // Ctrl/⌘/Shift/botão do meio no título: deixa abrir a matéria normalmente numa aba
-  if (action === 'open-panel' && el.tagName === 'A' && (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1)) { markRead(id); return; }
-  if (action === 'open-panel' || (action === 'category' && el.tagName === 'A')) e.preventDefault();
-
-  switch (action) {
-    case 'open-panel':    openPanel(id); break;
-    case 'close-panel':   closePanel(); break;
-    case 'jogos-liga':    State.jogosLeague = String(value); render(); break;
-    case 'hero-go':       heroGo(Number(value)); heroStart(); break;
-    case 'go-filter':     closePanel(); go('all', { filter: State.category === 'all' && State.filter === value ? 'all' : value }); break;
-    case 'category':      closePanel(); go(value); break;
-    case 'today':         go('all', { filter: 'today' }); break;
-    case 'filter':        setFilter(value); break;
-    case 'topic':         State.topic = State.topic === value ? 'all' : value; loadList(); break;
-    case 'refresh':       loadCurrent({ force: true }); break;
-    case 'retry':         loadCurrent({ force: true }); break;
-    case 'load-more':     loadList({ reset: false }); break;
-    case 'favorite':      toggleFavorite(id); break;
-    case 'share':         shareItem(id); break;
-    case 'toggle-ai':     toggleAI(el, id); break;
-    case 'read':          markRead(id); if (State.searchOpen) closeSearch(); return;   // deixa o link abrir
-    case 'trend':         openSearch(); $('#searchInput').value = el.dataset.q; performSearch(el.dataset.q); break;
-    case 'view':          setView(value); break;
-    case 'search-q':      { const inp = $('#searchInput'); inp.value = el.dataset.q; performSearch(el.dataset.q); inp.focus(); break; }
-    case 'search-clear':  clearRecent(); renderSearchHint(); break;
-    case 'search-jogos':  saveRecent(State.lastQuery); closeSearch(); go('jogos'); break;
-    case 'open-reader':   openReader(id); break;
-    case 'close-reader':  closeReader(); break;
-    case 'reader-prev':   readerNav(-1); break;
-    case 'reader-next':   readerNav(1); break;
-    case 'reader-font':   readerFont(Number(value)); break;
-    case 'open-search':   openSearch(); break;
-    case 'close-search':  closeSearch(); break;
-    case 'open-sidebar':  openSidebar(); break;
-    case 'close-sidebar': closeSidebar(); break;
+  const el=e.target.closest('[data-action]');
+  if(!el || e.defaultPrevented)return;
+  const {action,value,id,filter,q}=el.dataset;
+  if(el.tagName==='A') {
+    if(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button!==0) return;
+    e.preventDefault();
+  }
+  switch(action) {
+    case 'category': go(value,{filter});break;
+    case 'filter': setFilter(value);break;
+    case 'topic': go(State.category,{filter:State.filter,topic:value===State.topic?'all':value});break;
+    case 'reset': go(State.category);break;
+    case 'view': setView(value);break;
+    case 'load-more':loadMore(el);break;
+    case 'jogos-liga': State.jogosLeague=value;render();break;
+    case 'slide':heroGo(heroIndex+Number(value));break;
+    case 'hero-go':heroGo(Number(value));break;
+    case 'scroll-rail':scrollRail(Number(value));break;
+    case 'favorite':toggleFavorite(id);break;
+    case 'share':shareItem(id);break;
+    case 'refresh':refresh(true);break;
+    case 'open-panel':openPanel(id);break;
+    case 'open-reader':State.readerId=State.panelId;$('#newsPanel').close();showWindow('reader');readerNav(0);break;
+    case 'reader-font':readerFont(Number(value));break;
+    case 'reader-prev':readerNav(-1);break;
+    case 'reader-next':readerNav(1);break;
+    case 'open-search':openSearch();break;
+    case 'trend':openSearch(q);break;
+    case 'search-clear':clearRecent();openSearch();break;
+    case 'search-jogos':saveRecent(State.lastQuery);go('jogos');break;
+    case 'open-sidebar':showWindow('sidebar');break;
+    case 'about':showWindow('about');break;
+    case 'close':el.closest('dialog')?.close();break;
     case 'clear-history':
-      if (confirm(Sync.on ? 'Limpar o histórico de leitura de todo o grupo?' : 'Limpar todo o histórico de leitura?')) {
-        Store.clearHistory();
-        updateChrome();
-        render();
-      }
-      break;
-    default: return;
+      $('#confirmMsg').textContent=Sync.on?'A lista de leitura de todo o grupo será apagada.':'Todas as notícias serão removidas do histórico deste navegador. Seus favoritos serão mantidos.';
+      showWindow('confirm');break;
+    case 'clear-confirmed':
+      Store.clearHistory();closeDialogs();readLibrary();buildChrome();render();toast('Histórico apagado');break;
+    case 'top':window.scrollTo({top:0,behavior:reduceMotion.matches?'instant':'smooth'});break;
+    case 'theme': {
+      const mode=document.documentElement.dataset.theme==='dark'?'light':'dark';
+      applyTheme(mode);savePreference('tn_theme',mode);updateTheme();break;
+    }
+    case 'toggle-ai': {
+      const box=$('.inline-ai',el.closest('.item'));
+      box.hidden=!box.hidden;el.setAttribute('aria-expanded',String(!box.hidden)); break;
+    }
   }
 }
-
-function handleKeydown(e) {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
-  if (e.target?.id === 'headerSearchInput' && (e.key === 'Enter' || e.key === ' ')) {
-    e.preventDefault();
-    openSearch();
+function keydown(e) {
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k') {e.preventDefault();openSearch();return;}
+  if(e.metaKey || e.ctrlKey || e.altKey)return;
+  if($('#searchOverlay').open) {
+    const results=$$('#searchResults .search-result-item'), i=results.indexOf(document.activeElement);
+    if(e.key==='ArrowDown'&&results.length) {e.preventDefault();results[Math.min(i+1,results.length-1)].focus();}
+    if(e.key==='ArrowUp'&&i>=0) {e.preventDefault(); (results[i-1] || $('#searchInput')).focus();}
+    if(e.key==='Enter'&&e.target.id==='searchInput') {e.preventDefault();results[0]?.click();}
+    return;
   }
-  if (e.key === 'Escape') {
-    if (State.searchOpen) closeSearch();
-    else if (State.readerId) closeReader();
-    else if (State.panelId) closePanel();
-    if (State.sidebarOpen) closeSidebar();
-  }
-
-  // Leitura: setas trocam de notícia
-  if (State.readerId && !State.searchOpen && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-    e.preventDefault();
-    readerNav(e.key === 'ArrowRight' ? 1 : -1);
-  }
-
-  // Busca: setas percorrem os resultados e Enter abre o primeiro
-  if (State.searchOpen) {
-    const items = $$('#searchResults .search-result-item');
-    const at = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' && items.length) { e.preventDefault(); items[Math.min(items.length - 1, at + 1)].focus(); }
-    else if (e.key === 'ArrowUp' && at >= 0) { e.preventDefault(); (at === 0 ? $('#searchInput') : items[at - 1]).focus(); }
-    else if (e.key === 'Enter' && e.target?.id === 'searchInput' && items.length) { e.preventDefault(); items[0].click(); }
-  }
-
-  // Keep keyboard focus inside the active dialog until it is dismissed.
-  if (e.key === 'Tab' && (State.searchOpen || State.panelId || State.readerId)) {
-    const dialog = State.searchOpen ? $('#searchOverlay') : State.readerId ? $('#reader') : $('#newsPanel');
-    const focusable = [...dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-      .filter(el => el.getClientRects().length > 0);
-    if (!focusable.length) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  }
+  if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+  const dir=e.key==='ArrowLeft'?-1:1;
+  if($('#reader').open) {e.preventDefault();readerNav(dir);}
+  else if(e.target.closest('#hero')) {e.preventDefault();heroGo(heroIndex+dir);$('.hero-dot[aria-current="true"]')?.focus({preventScroll:true});}
 }
-
-// ── Atualização automática (só página inicial, só com a aba visível) ─
-let lastAutoRefresh = Date.now();
-
-function autoRefresh() {
-  if (document.hidden || currentView() !== 'home') return;
-  if (Date.now() - lastAutoRefresh < CONFIG.AUTO_REFRESH - 1000) return;
-  lastAutoRefresh = Date.now();
-  API.clearCache();
-  loadHome({ silent: true });
-  loadJogos();
+function initWindows() {
+  for(const dialog of $$('dialog')) {
+    dialog.addEventListener('click',e=>{
+      if(e.target!==dialog)return;
+      const {left,top,right,bottom}=dialog.getBoundingClientRect();
+      if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom) dialog.close();
+    });
+    dialog.addEventListener('close',()=>{
+      if(dialog.contains($('#toastWrap')))document.body.append($('#toastWrap'));
+      if(dialog.id==='newsPanel')State.panelId=null;
+      if(dialog.id==='reader')State.readerId=null;
+      if(dialog.id==='searchOverlay')searchReq++;
+      // Solta o conteúdo pesado depois da animação, sem apagar uma janela reaberta.
+      setTimeout(()=>{
+        if(dialog.open)return;
+        if(dialog.id==='searchOverlay')$('#searchResults').replaceChildren();
+        if(dialog.id==='reader')$('#readerBody').replaceChildren();
+        if(dialog.id==='newsPanel') { $('#panelContent').replaceChildren();$('#panelTools').replaceChildren(); }
+      },reduceMotion.matches ? 0 : 280);
+    });
+  }
+  // Arraste a barra da notícia para baixo no celular. O texto permanece rolável.
+  const bar=$('#newsPanel .bar'),panel=$('#newsPanel');
+  let start=null,delta=0;
+  bar.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='touch'||e.target.closest('button')||!matchMedia('(max-width:560px)').matches)return;
+    start=e.clientY; delta=0;
+    bar.setPointerCapture(e.pointerId);
+    panel.style.transition='none';
+  });
+  bar.addEventListener('pointermove',e=>{
+    if(start===null || !bar.hasPointerCapture(e.pointerId))return;
+    delta=Math.max(0,e.clientY-start);
+    if(!reduceMotion.matches)panel.style.transform='translateY('+delta+'px)';
+  });
+  bar.addEventListener('lostpointercapture',()=>{
+    if(start===null)return;
+    panel.style.transition='';panel.style.transform='';
+    if(delta>78)panel.close();
+    start=null;
+  });
+  $('#reader').addEventListener('scroll',readerProgress,{passive:true});
+  $('#searchInput').addEventListener('input',e=>performSearch(e.target.value));
 }
-
-// ── Estado das fontes (data/status.json) ────────────────────
+async function weather() {
+  const el=$('#topClima');
+  const show=d=>{
+    el.innerHTML=icon(d.c<3?'sun':'cloud',17)+'Lavras, '+Math.round(d.t)+'°C';
+    el.hidden=false;
+  };
+  try {
+    const cache=JSON.parse(preference('tn-clima','null'));
+    if(cache && Date.now()-cache.at<600000) { show(cache); return; }
+    const res=await fetch('https://api.open-meteo.com/v1/forecast?latitude=-21.245&longitude=-45&current=temperature_2m,weather_code&timezone=auto',{signal:AbortSignal.timeout(5000)});
+    if(!res.ok)return;
+    const {current}=await res.json();
+    const d={t:current.temperature_2m,c:current.weather_code,at:Date.now()};
+    if(!Number.isFinite(d.t))return;
+    savePreference('tn-clima',JSON.stringify(d));show(d);
+  } catch { /* Não interromper a navegação em caso de falha na previsão. */ }
+}
 async function loadSources() {
   const el = $('#sourcesStatus');
   if (!el) return;
@@ -1526,71 +921,101 @@ async function loadSources() {
       bad.map(f => `<li>${escapeHtml(f.name)} <small>${detail(f)}</small></li>`).join('')}</ul></details>` : '');
 }
 
-function hideSplash() {
-  const el = $('#splash');
-  if (!el) return;
-  const wait = Math.max(0, 700 - (performance.now() | 0));
-  setTimeout(() => { el.classList.add('hide'); setTimeout(() => el.remove(), 450); }, wait);
+function today() {
+  const now=new Date(),hr=now.getHours();
+  const date=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  $('#topDate').textContent=date[0].toUpperCase()+date.slice(1);
+  $('#greeting').textContent=(hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite')+', Dagner';
 }
-
-// ── Início ───────────────────────────────────────────────────
-async function init() {
-  try { await API.load(); } catch (e) { State.error = describeError(e); }
-  buildChrome();
-
-  let savedView = 'list';
-  try { savedView = localStorage.getItem('tn_view') || 'list'; } catch { /* ignore */ }
-  setView(savedView);
-  const small = window.matchMedia('(max-width: 600px)').matches;
-  const topDate = $('#topDate');
-  if (topDate) {
-    const date = new Date().toLocaleDateString('pt-BR', small
-      ? { weekday: 'short', day: '2-digit', month: 'short' }
-      : { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
-    topDate.textContent = small ? date : `${getGreeting()}, Dagner · ${date}`;
-  }
-  $('#searchShortcut').textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
-
-  initToTop();
-  initClima();
-  initReader();
-  initHeroSwipe();
-  document.addEventListener('click', handleClick);
-  document.addEventListener('keydown', handleKeydown);
-  $('#searchInput').addEventListener('input', handleSearchInput);
-  window.addEventListener('popstate', () => { State.category = readHash(); updateChrome(); loadCurrent(); });
-  document.addEventListener('visibilitychange', autoRefresh);
-  setInterval(autoRefresh, CONFIG.AUTO_REFRESH);
-
-  // Imagem quebrada: mostra o ícone da editoria no lugar.
-  document.addEventListener('error', e => {
-    const img = e.target;
-    if (img.tagName === 'IMG' && img.classList.contains('team-logo')) { img.style.visibility = 'hidden'; return; }
-    if (img.tagName === 'IMG' && img.classList.contains('item-img')) {
-      img.closest('.item-thumb')?.remove();
-      const media = img.closest('.media, .panel-media');
-      if (media) {
-        const icon = media.dataset.icon || '';
-        img.remove();
-        media.classList.add('no-img');
-        if (!media.querySelector('.feat-media-mark')) media.insertAdjacentHTML('afterbegin', `<span class="feat-media-mark">${escapeHtml(icon)}</span>`);
-      }
+async function loadGames() {
+  State.gamesLoading=true;
+  const data=await API.jogos();
+  State.gamesLoading=false;
+  State.jogos=data || State.jogos;
+  if($('#scoreboard'))$('#scoreboard').innerHTML=jogosDeHoje()?gamesPanelHtml(State.jogos):'';
+  if(State.category==='jogos')render(false);
+  updateLabels();
+}
+function offlineNotice(value) {
+  $('#notice').hidden=!value;
+  $('#notice').textContent=value?'Sem acesso à atualização. Você está vendo a última versão disponível.':'';
+}
+let lastRefresh=0;
+async function refresh(manual=false) {
+  if(State.loading) return;
+  const first=!State.home;
+  State.loading=true;
+  lastRefresh=Date.now();
+  today();
+  document.body.classList.add('loading');
+  main.setAttribute('aria-busy','true');
+  if(first && State.error) { State.error=''; render(false); }
+  loadGames();
+  try {
+    const previous=State.home?.lastUpdated;
+    const data=await API.load(manual || !first);
+    State.error='';
+    offlineNotice(data.offline);
+    const changed=first || previous!==data.atualizadoEm || !previous || State.home.total!==data.itens.length;
+    if(changed || manual) {
+      State.home=coverStories(data.itens,data);
+      if(!$('dialog[open]') && !['favorites','history'].includes(State.category))State.index.clear();
+      remember(data.itens);
+      buildChrome();
+      if(first)route();
+      else if(changed)render(false);
     }
-  }, true);
-
-  State.category = readHash();
-  updateChrome();
-  loadCurrent();
-  loadSources();
-  loadJogos();
-
-  if (Sync.on) {
-    const note = $('#syncNote');
-    if (note) note.textContent = 'Favoritos e lidas compartilhados com o grupo';
-    Sync.start(() => { updateChrome(); if (currentView() === 'favorites' || currentView() === 'history') render(); });
+    if(manual)toast(data.offline?'Mostrando a versão salva':changed?'Notícias atualizadas':'Você já está em dia');
+    loadSources();
+  } catch(e) {
+    State.error=describeError(e);
+    if(!State.home) render();
+    else offlineNotice(true);
+    if(manual)toast('Não foi possível atualizar');
+  } finally {
+    main.setAttribute('aria-busy','false');
+    document.body.classList.remove('loading');
+    State.loading=false;
   }
-  hideSplash();
 }
-
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-else init();
+function autoRefresh() {
+  if(document.hidden || $('dialog[open]') || State.category!=='all' || Date.now()-lastRefresh<CONFIG.AUTO_REFRESH) return;
+  refresh();weather();
+}
+function onLibraryChange() {
+  readLibrary();updateBookmarks();$('#badge-history').textContent=seen.size;
+  if(['favorites','history'].includes(State.category))render(false);
+}
+function init() {
+  $$('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
+  $('#searchShortcut').textContent=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘ K':'Ctrl K';
+  updateTheme();initWindows();readLibrary();buildChrome();
+  document.addEventListener('click',handleClick);
+  document.addEventListener('keydown',keydown);
+  document.addEventListener('visibilitychange',autoRefresh);
+  window.addEventListener('hashchange',route);
+  window.addEventListener('storage',e=>{ if(e.key?.startsWith(Store._prefix))onLibraryChange(); });
+  window.addEventListener('online',()=>refresh(true));
+  window.addEventListener('offline',()=>offlineNotice(true));
+  window.addEventListener('resize',railStatus);
+  window.addEventListener('scroll',()=>$('#toTop').hidden=scrollY<900,{passive:true});
+  setInterval(autoRefresh,30000);
+  setInterval(()=>{
+    if(document.hidden)return;
+    today();
+    $$('time[datetime]').forEach(el=>el.textContent=formatRelativeDate(el.dateTime));
+    if(State.category==='jogos' && jogosDeHoje() && $('.big-pill:not(.big-pill-live)')) {
+      const next = State.jogos.jogos.filter(g=>g.status==='agendado' && (State.jogosLeague==='all'||String(g.ligaId)===State.jogosLeague))
+        .sort((a,b)=>Date.parse(a.inicio)-Date.parse(b.inicio)).find(g=>Date.parse(g.inicio)>Date.now()-300000);
+      if(next) $('.big-pill:not(.big-pill-live)').textContent=contagemRegressiva(next.inicio)+' · '+formatHora(next.inicio);
+    }
+  },60000);
+  refresh();
+  if(location.hash)route();
+  weather();
+  if(Sync.on) {
+    $('#syncNote').textContent='Favoritos e histórico compartilhados com o grupo';
+    Sync.start(onLibraryChange);
+  }
+}
+init();

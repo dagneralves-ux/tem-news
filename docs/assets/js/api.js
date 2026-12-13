@@ -12,12 +12,12 @@ const API = {
   /** Baixa (ou revalida) data/news.json. */
   async load(force = false) {
     if (this._data && !force) return this._data;
-    if (this._loading && !force) return this._loading;
+    if (this._loading) return this._loading;
 
     this._loading = (async () => {
       let res;
       try {
-        res = await fetch('data/news.json', { cache: 'no-cache', signal: AbortSignal.timeout(15000) });
+        res = await fetch('data/news.json', { cache: force ? 'no-cache' : 'default', signal: AbortSignal.timeout(15000) });
       } catch {
         const err = new Error('network'); err.code = 'network'; throw err;
       }
@@ -28,12 +28,14 @@ const API = {
       catch { const err = new Error('invalid'); err.code = 'invalid'; throw err; }
       if (!json || !Array.isArray(json.itens)) { const err = new Error('invalid'); err.code = 'invalid'; throw err; }
 
+      json.offline = res.headers.get('X-TemNews-Cache') === 'offline';
+      json.itens = json.itens.filter(n => n && typeof n.title === 'string' && n.id && Number.isFinite(Date.parse(n.date)));
       // se o robô tirou uma editoria, ela some também aqui
       Object.keys(CATEGORIES).forEach(k => { if (k !== 'all' && json.categorias && !json.categorias[k]) delete CATEGORIES[k]; });
-      Object.entries(json.categorias || {}).forEach(([key, c]) => { CATEGORIES[key] = c; });
+      Object.entries(json.categorias || {}).forEach(([key, c]) => { if (/^[a-z][a-z0-9_-]*$/i.test(key) && c?.label) CATEGORIES[key] = c; });
       ASSUNTOS.length = 0;
       (json.assuntos || []).forEach(a => ASSUNTOS.push(a));
-      json.itens.sort((a, b) => new Date(b.date) - new Date(a.date));
+      json.itens.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
       json.itens = clusterItems(json.itens);
       this._data = json;
       return json;
@@ -46,7 +48,7 @@ const API = {
   /** Estado das fontes (opcional: data/status.json). */
   async status() {
     try {
-      const res = await fetch('data/status.json', { cache: 'no-cache' });
+      const res = await fetch('data/status.json', { cache: 'no-cache', signal: AbortSignal.timeout(7000) });
       return res.ok ? await res.json() : null;
     } catch { return null; }
   },
@@ -54,7 +56,7 @@ const API = {
   /** Jogos do dia (opcional: data/jogos.json, gravado pelo robô quando há chave da API de futebol). */
   async jogos() {
     try {
-      const res = await fetch('data/jogos.json', { cache: 'no-cache' });
+      const res = await fetch('data/jogos.json', { cache: 'no-cache', signal: AbortSignal.timeout(7000) });
       if (!res.ok) return null;
       const json = await res.json();
       return json && Array.isArray(json.jogos) ? json : null;
@@ -71,7 +73,7 @@ const API = {
     const out = { ok: true };
 
     switch (url.pathname) {
-      case '/api/home': return { ...out, ...this._home(items, data) };
+      case '/api/home': return { ...out, ...coverStories(items, data) };
       case '/api/topics': {
         // assuntos da editoria, com quantas notícias cada um tem (só os que têm alguma)
         const category = q.get('category') || 'all';
@@ -143,62 +145,16 @@ const API = {
     return { total: items.length, todayCount: items.filter(n => new Date(n.date) >= s).length, counts };
   },
 
-  _home(items, data) {
-    const now = Date.now(); const H = 3600000;
-    const { total, todayCount, counts } = this._counts(items);
 
-    // Destaque do dia: urgentes e destaques recentes, com foto e várias fontes pesam mais; no máximo 2 por editoria.
-    const recent = items.filter(n => now - new Date(n.date) < 36 * H);
-    const pool = recent.length >= 4 ? recent : items;
-    const score = n => (n.importance === 'urgent' ? 3 : n.importance === 'high' ? 2 : 0)
-      + (n.image ? 1 : 0) + (n.aiSummary ? .5 : 0) + (n.also?.length || 0) * 1.5
-      - (now - new Date(n.date)) / (24 * H);
-    const perCat = {};
-    const featured = [...pool].sort((a, b) => score(b) - score(a)).filter(n => {
-      perCat[n.category] = (perCat[n.category] || 0) + 1;
-      return perCat[n.category] <= 2;
-    }).slice(0, 4);
-    const used = new Set(featured.map(n => n.id));
-    const cats = Object.keys(CATEGORIES).filter(k => k !== 'all');
-
-    // Faixa "Últimas": as 4 mais novas, independentemente do resto da página.
-    const latest = items.slice(0, 4);
-
-    // "Não perca": uma notícia por editoria (prefere as que têm foto entre as 5 mais novas).
-    const dontMiss = [];
-    for (const category of cats) {
-      const mine = items.filter(n => n.category === category && !used.has(n.id));
-      const pick = mine.slice(0, 5).find(n => n.image) || mine[0];
-      if (pick) { dontMiss.push(pick); used.add(pick.id); }
-    }
-    dontMiss.sort((a, b) => (b.image ? 1 : 0) - (a.image ? 1 : 0) || new Date(b.date) - new Date(a.date));
-
-    // "Principais notícias": as 5 mais relevantes que ainda não apareceram.
-    const top = [...items].filter(n => !used.has(n.id)).sort((a, b) => score(b) - score(a)).slice(0, 5);
-    top.forEach(n => used.add(n.id));
-
-    // Um bloco por editoria com o que sobrou (1 grande + até 3 em lista).
-    const sections = cats.map(category => ({
-      category,
-      total: counts[category] || 0,
-      items: items.filter(n => n.category === category && !used.has(n.id)).slice(0, 4),
-    })).filter(s => s.items.length);
-
-    const todayStart = this._startOfToday();
-    const todayCounts = {};
-    items.forEach(n => { if (new Date(n.date) >= todayStart) todayCounts[n.category] = (todayCounts[n.category] || 0) + 1; });
-
-    return { featured, latest, dontMiss, top, sections, trends: data.tendencias || [], total, todayCount, counts, todayCounts, lastUpdated: data.atualizadoEm };
-  },
 };
 
 /** Mensagem amigável para cada tipo de falha. */
 function describeError(err) {
   if (err?.status === 404) {
-    return 'O arquivo de notícias ainda não foi gerado. No GitHub, abra Actions, escolha "Atualizar notícias" e clique em Run workflow.';
+    return 'O arquivo de notícias ainda não foi gerado. Tente novamente em instantes.';
   }
   if (err?.code === 'network') return 'Sem conexão com a internet. Verifique e tente de novo.';
-  if (err?.code === 'invalid') return 'O arquivo de notícias está inválido. Rode a atualização de novo no GitHub.';
+  if (err?.code === 'invalid') return 'O arquivo de notícias está incompleto. Tente atualizar novamente em instantes.';
   return 'Algo deu errado ao carregar as notícias. Tente de novo.';
 }
 
@@ -225,19 +181,82 @@ function _similar(a, b) {
 
 function clusterItems(items) {
   const WINDOW = 36 * 3600000;
-  const asc = [...items].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const asc = [...items].reverse();
+  let first = 0;
   const heads = [];
   for (const n of asc) {
     const toks = _titleTokens(n.title);
-    const head = heads.find(h => Math.abs(new Date(n.date) - new Date(h.item.date)) <= WINDOW
-      && h.item.source !== n.source && !h.sources.has(n.source) && _similar(h.toks, toks));
+    const time = Date.parse(n.date);
+    // A janela é móvel. Não percorra notícias antigas nem recalcule datas para cada par.
+    while (first < heads.length && time - heads[first].time > WINDOW) first++;
+    let head;
+    for (let i = first; i < heads.length; i++) {
+      const h = heads[i];
+      if (!h.sources.has(n.source) && _similar(h.toks, toks)) { head = h; break; }
+    }
     if (head) {
       head.sources.add(n.source);
       (head.item.also = head.item.also || []).push({ source: n.source, link: n.link, date: n.date, title: n.title });
       if (!head.item.image && n.image) head.item.image = n.image;
     } else {
-      heads.push({ item: n, toks, sources: new Set([n.source]) });
+      heads.push({ item: n, toks, time, sources: new Set([n.source]) });
     }
   }
-  return heads.map(h => h.item).sort((a, b) => new Date(b.date) - new Date(a.date));
+  return heads.map(h => h.item).reverse();
+}
+
+// Na ausência de foto, a capa pode usar a imagem de arquivo do Congresso como ilustração.
+function hasCoverPhoto(n) {
+  return typeof n.image === 'string' && n.image.startsWith('https://') && !/logo-agenciabrasil|\.svg(\?|$)/i.test(n.image);
+}
+function useCongress(n) {
+  return !hasCoverPhoto(n) && n.category === 'politica' && /\b(stf|senado|deputad\w*|pec|congresso|emenda|câmara|legislativ\w*)\b/i.test(n.title);
+}
+
+/** Capa sem repetições. Reserva espaço para as últimas e alterna as editorias dos destaques. */
+function coverStories(items, data) {
+  const cats = Object.keys(CATEGORIES).filter(k => k !== 'all');
+  const used = new Set();
+  const pick = n => { if (n) used.add(n.id); return n; };
+  const fresh = n => !used.has(n.id);
+  const base = items.length ? Date.parse(items[0].date) : Date.now();
+  const weight = n => (n.importance === 'urgent' ? 12 : n.importance === 'high' ? 6 : 0)
+    + Math.min(2,n.also?.length || 0) + (n.summary ? .6 : 0)
+    + (useCongress(n) || hasCoverPhoto(n) ? 1.4 : 0)
+    - Math.max(0,n.title.length - 72)/30 - (base - Date.parse(n.date))/21600000;
+  const rank = items.map(n => [n,weight(n)]).sort((a,b) => b[1]-a[1]).map(pair => pair[0]);
+  const featured = rank.length ? [pick(rank[0])] : [];
+  const latest = items.filter(fresh).slice(0,4).map(pick);
+  const sections = [];
+  const tiles = [];
+  const count = Math.min(4,Math.max(1,Math.floor(items.length / 5)));
+  function addRow() {
+    for (const k of cats) {
+      const mine = items.filter(n => fresh(n) && n.category === k);
+      const choice = mine.slice(0,12).find(n => n.thumb && n.topics?.length && n.summary && n.title.length < 110)
+        || mine.slice(0,8).find(n => n.thumb && n.summary)
+        || mine.slice(0,8).find(hasCoverPhoto) || mine[0];
+      if (choice) tiles.push(pick(choice));
+    }
+  }
+  if (items.length > 12) addRow();
+  // Prioriza variedade e uma boa foto, preservando o horário das notícias mais recentes.
+  for (const n of rank) {
+    if (featured.length >= count) break;
+    if (fresh(n) && !featured.some(x => x.category === n.category) &&
+        hasCoverPhoto(n) && n.title.length <= 115) featured.push(pick(n));
+  }
+  for (const n of rank) {
+    if (featured.length >= count) break;
+    if (fresh(n)) featured.push(pick(n));
+  }
+  addRow();
+  addRow();
+  for (const category of cats) {
+    const list = items.filter(n => fresh(n) && n.category === category);
+    if (!list.length) continue;
+    const front = list.slice(0,8).find(hasCoverPhoto) || list[0];
+    sections.push({category, items:[front,...list.filter(n => n !== front).slice(0,3)]});
+  }
+  return {featured, latest, tiles, sections, trends:data.tendencias || [], ...API._counts(items),lastUpdated:data.atualizadoEm};
 }

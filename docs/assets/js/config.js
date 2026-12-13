@@ -1,5 +1,5 @@
 /**
- * TabNews (pessoal): configuração do front-end.
+ * Tem News: configuração do front-end.
  * As editorias vêm do arquivo data/news.json (geradas a partir de config/categorias.json).
  */
 const CONFIG = {
@@ -18,14 +18,23 @@ const CONFIG = {
 
 // Preenchido por api.js assim que data/news.json carrega.
 const CATEGORIES = {
-  all: { label: 'Todas', icon: '📰', color: '#7c84f0' },
+  all: { label: 'Início', color: '#da4410' },
 };
 
 // Assuntos dentro de cada editoria (Adobe, GitHub, Selic...). Preenchido por api.js.
 const ASSUNTOS = [];
 
-// Só urgente e destaque ganham selo; o resto é notícia comum.
-const IMPORTANCE = {
-  urgent: { label: 'Urgente',  emoji: '🚨', cls: 'badge-urgent' },
-  high:   { label: 'Destaque', emoji: '🔴', cls: 'badge-high' },
+
+// Aplica o tema antes da primeira pintura, mesmo quando a rede está lenta.
+const preference = (key, fallback) => {
+  try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
 };
+function savePreference(key,value) {
+  try { localStorage.setItem(key,String(value)); } catch { /* navegação privada */ }
+}
+function applyTheme(mode) {
+  const dark = mode === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#101216' : '#ffffff';
+}
+applyTheme(preference('tn_theme',matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));

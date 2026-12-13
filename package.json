@@ -1,13 +1,19 @@
 {
   "name": "ds-news-pessoal",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "type": "module",
-  "description": "Portal de notícias pessoal: futebol, política, IA, design e marketing. Atualiza via GitHub Actions.",
+  "description": "Tem News — economia, futebol, política, IA e tecnologia",
   "scripts": {
     "atualizar": "node scripts/atualizar.mjs",
     "site": "node test/servidor.mjs",
-    "test": "node test/pipeline.test.mjs && node test/jogos.test.mjs"
+    "test": "node test/pipeline.test.mjs && node test/jogos.test.mjs",
+    "miniaturas": "node scripts/miniaturas.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "sharp": "0.34.5"
+  }
 }

@@ -1,7 +1,7 @@
 {
   "name": "Tem News",
   "short_name": "Tem News",
-  "description": "Economia, futebol, política e IA: seu radar pessoal de notícias com resumos por IA",
+  "description": "Notícias de economia, futebol, política, IA e tecnologia. Salve as matérias e acompanhe os jogos do dia.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -30,6 +30,11 @@
   ],
   "shortcuts": [
     {
+      "name": "Últimas notícias",
+      "short_name": "Últimas",
+      "url": "./#ultimas"
+    },
+    {
       "name": "Jogos de hoje",
       "short_name": "Jogos",
       "url": "./#jogos",
@@ -50,6 +55,11 @@
           "sizes": "192x192"
         }
       ]
+    },
+    {
+      "name": "Favoritos",
+      "url": "./#favoritos"
     }
-  ]
+  ],
+  "id": "./"
 }

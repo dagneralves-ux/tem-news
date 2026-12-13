@@ -2,21 +2,21 @@
   "economia": {
     "label": "Economia",
     "icon": "💰",
-    "color": "#b45309"
+    "color": "#116bc0"
   },
   "futebol": {
     "label": "Futebol",
     "icon": "⚽",
-    "color": "#15803d"
+    "color": "#048465"
   },
   "politica": {
     "label": "Política",
     "icon": "🏛️",
-    "color": "#4338ca"
+    "color": "#c84316"
   },
   "ia": {
     "label": "IA e Tecnologia",
     "icon": "🤖",
-    "color": "#7c3aed"
+    "color": "#7450d7"
   }
 }

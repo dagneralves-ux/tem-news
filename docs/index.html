@@ -1,266 +1,155 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tem News | Seu radar de notícias</title>
-  <meta name="description" content="Seu radar pessoal de notícias do Brasil sobre economia, futebol, política, inteligência artificial e tecnologia.">
+  <meta name="description" content="Seu radar de economia, futebol, política, inteligência artificial e tecnologia. Leia as últimas notícias, acompanhe os jogos e salve as matérias que interessam.">
   <meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://*.supabase.co https://api.open-meteo.com; base-uri 'self'; form-action 'self'; object-src 'none'">
-  <link rel="manifest" href="manifest.json">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src 'self' https://*.supabase.co https://api.open-meteo.com; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Tem News">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap">
-  <link rel="stylesheet" href="assets/css/main.css?v=23">
-  <link rel="icon" type="image/png" href="icons/favicon-64.png?v=4">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/favicon-64.png?v=41">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=41">
+  <link rel="preload" href="assets/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="data/news.json" as="fetch" crossorigin>
+  <script src="assets/js/config.js?v=41"></script>
+  <link rel="stylesheet" href="assets/css/main.css?v=41">
+  <script defer src="assets/js/api.js?v=41"></script>
+  <script defer src="assets/js/favorites.js?v=41"></script>
+  <script defer src="assets/js/sync.js?v=41"></script>
+  <script defer src="assets/js/app.js?v=41"></script>
+  <script defer src="assets/js/pwa.js?v=41"></script>
 </head>
 <body>
-<a class="skip-link" href="#mainContent">Pular para o conteúdo</a>
-
-<!-- Abertura breve para evitar a sensação de página quebrada durante a leitura dos dados. -->
-<div class="splash" id="splash" aria-hidden="true">
-  <div class="splash-logo"><img class="logo-img" src="icons/logo-tem.png?v=5" alt="Tem News"></div>
-  <div class="splash-caption">Seu radar de informação</div>
-  <div class="splash-bar"><span></span></div>
-</div>
-
-<div class="layout" id="app">
-  <button id="sidebarOverlay" class="sidebar-overlay" data-action="close-sidebar" type="button" aria-label="Fechar menu" aria-hidden="true"></button>
-
-  <!-- Barra superior: data, assunto em alta e atalhos -->
-  <div class="topbar">
-    <div class="topbar-in">
-      <span class="topbar-date"><span class="topbar-dot" aria-hidden="true"></span><span id="topDate"></span></span>
-      <span class="topbar-trend" id="topTrendWrap" hidden>
-        <b>EM ALTA</b>
-        <button type="button" id="topTrend" data-action="trend" data-q=""></button>
-      </span>
-      <span class="topbar-right">
-        <span class="topbar-clima" id="topClima" hidden title="Temperatura em Catolé do Rocha-PB"></span>
-        <span class="topbar-status"><span class="status-pulse" aria-hidden="true"></span>Monitoramento ativo</span>
-      </span>
-    </div>
-  </div>
-
-  <!-- Cabeçalho global -->
-  <header class="header">
-    <div class="header-in">
-      <a class="logo" href="#todas" data-action="category" data-value="all" aria-label="Tem News — início">
-        <img class="logo-img" src="icons/logo-tem.png?v=5" alt="Tem News">
-      </a>
-
-      <div class="header-search">
-        <input type="text" id="headerSearchInput" data-action="open-search" placeholder="Buscar notícias, temas ou pessoas..." aria-label="Abrir busca de notícias" readonly>
-        <span class="search-shortcut" id="searchShortcut">Ctrl K</span>
-        <svg class="search-icon" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-        </svg>
-      </div>
-
-      <div class="header-actions">
-        <button class="btn-icon-header" data-action="open-search" id="btnSearchMobile" aria-label="Buscar notícias" title="Buscar" type="button">
-          <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+  <a class="skip" href="#mainContent">Pular para o conteúdo</a>
+  <header class="masthead">
+    <div class="wrap head-in">
+      <a class="logo" href="#todas" data-action="category" data-value="all" aria-label="TemNews — início"><img src="icons/simbolo.svg" alt="" width="44" height="36">TemNews</a>
+      <nav aria-label="Principal" id="nav">
+        <div id="categoryTabs"><a class="tab active" href="#todas">Início</a></div>
+        <a class="tab" href="#jogos" data-action="category" data-value="jogos">Jogos</a>
+      </nav>
+      <div class="tools">
+        <button class="search-btn" id="headerSearchInput" data-action="open-search" title="Buscar notícias" aria-keyshortcuts="Control+k Meta+k">
+          <span data-icon="search"></span><span class="search-label">Buscar</span> <kbd id="searchShortcut">Ctrl K</kbd>
         </button>
-        <button class="btn-refresh" id="btnRefresh" data-action="refresh" type="button" title="Buscar atualizações">
-          <span class="refresh-badge" aria-hidden="true">
-            <svg class="refresh-icon" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/>
-            </svg>
-          </span>
-          <span class="btn-label"><strong>Atualizar</strong><small id="lastUpdatedTop">Buscar atualizações</small></span>
-        </button>
+        <button class="icon head-save" data-action="category" data-value="favorites" aria-label="Favoritos" title="Favoritos"><span data-icon="save"></span></button>
+        <button class="icon theme" data-action="theme" aria-label="Alternar tema" title="Alternar tema"><span data-icon="moon"></span></button>
+        <button class="icon" data-action="open-sidebar" id="btnMobileMenu" aria-label="Abrir menu" aria-haspopup="dialog" aria-controls="sidebar"><span data-icon="menu"></span></button>
       </div>
     </div>
+    <div id="loadingBar" aria-hidden="true"></div>
   </header>
-
-  <!-- Navegação principal por editoria -->
-  <nav class="mainnav" aria-label="Editorias">
-    <div class="mainnav-in">
-      <button class="nav-burger" data-action="open-sidebar" id="btnMobileMenu" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false" title="Menu" type="button">
-        <svg width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
-      <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="Navegar por editoria"><!-- gerado pelo app.js --></div>
-      <span class="mainnav-sep" aria-hidden="true"></span>
-      <div class="mainnav-extra">
-        <button type="button" class="tab" data-action="category" data-value="jogos">Jogos</button>
-        <button type="button" class="tab" data-action="go-filter" data-value="today">Hoje</button>
-        <button type="button" class="tab" data-action="go-filter" data-value="urgent">Urgentes</button>
-        <button type="button" class="tab" data-action="category" data-value="favorites">Favoritos</button>
-      </div>
+  <div class="wrap ribbon">
+    <div class="trending" id="trending" hidden>
+      <span class="hot"><span data-icon="trend"></span>Em alta</span>
+      <div class="scroller" id="trends"></div>
     </div>
-  </nav>
-
-  <!-- Menu lateral (gaveta) -->
-  <aside class="sidebar" id="sidebar" aria-label="Menu de navegação">
-    <div class="sidebar-brand">
-      <img class="logo-img" src="icons/logo-tem.png?v=5" alt="Tem News">
+    <div class="day"><span id="topClima" title="Lavras, Minas Gerais · Open-Meteo" hidden></span>
+      <span class="date"><span data-icon="calendar"></span><span id="topDate"></span></span>
+      <button class="icon" id="btnRefresh" data-action="refresh" aria-label="Atualizar notícias" title="Atualizar notícias"><span data-icon="refresh"></span></button>
     </div>
-
-    <div class="sidebar-section">
-      <div class="sidebar-label">Biblioteca</div>
-      <nav id="mainNav" aria-label="Biblioteca de notícias">
-        <button type="button" class="nav-item active" data-action="category" data-value="all">
-          <span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16M8 7h8M8 11h8"/></svg></span>
-          <span class="nav-text">Todas as notícias</span><span class="nav-badge" id="badge-all">0</span>
-        </button>
-        <button type="button" class="nav-item" data-action="category" data-value="jogos">
-          <span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 8 3.5 2.5-1.3 4.1H9.8L8.5 10.5z"/></svg></span>
-          <span class="nav-text">Jogos de hoje</span>
-        </button>
-        <button type="button" class="nav-item" data-action="category" data-value="favorites">
-          <span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg></span>
-          <span class="nav-text">Favoritos</span><span class="nav-badge" id="badge-favorites">0</span>
-        </button>
-        <button type="button" class="nav-item" data-action="category" data-value="history">
-          <span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span>
-          <span class="nav-text">Histórico</span><span class="nav-badge" id="badge-history">0</span>
-        </button>
-      </nav>
+  </div>
+  <div id="notice" class="wrap" role="status" hidden></div>
+  <main id="mainContent" class="wrap" aria-busy="true" tabindex="-1">
+    <div class="lead skeleton" role="status" aria-label="Carregando notícias">
+      <div></div><div><i></i><i></i><i></i><i></i></div>
     </div>
-
-    <div class="sidebar-divider"></div>
-
-    <div class="sidebar-section">
-      <div class="sidebar-label">Editorias monitoradas</div>
-      <nav id="categoryNav" aria-label="Editorias"><!-- gerado pelo app.js --></nav>
-    </div>
-
-    <div class="sidebar-spacer"></div>
-    <div class="sidebar-footnote">Informação organizada. Decisões melhores.</div>
-  </aside>
-
-  <!-- Conteúdo editorial -->
-  <main class="main">
-    <div class="toolbar" id="toolbar" aria-label="Filtros e visualização das notícias" hidden>
-      <div class="filters-bar" id="filtersBar" aria-label="Filtrar notícias">
-        <button type="button" class="filter-btn active" data-action="filter" data-value="all">Tudo</button>
-        <button type="button" class="filter-btn" data-action="filter" data-value="today">Hoje</button>
-        <button type="button" class="filter-btn" data-action="filter" data-value="24h">Últimas 24h</button>
-        <button type="button" class="filter-btn" data-action="filter" data-value="urgent">Urgentes</button>
-        <button type="button" class="filter-btn" data-action="filter" data-value="high">Destaques</button>
-      </div>
-      <div class="view-toggle" role="group" aria-label="Modo de exibição">
-        <button type="button" class="view-btn active" data-action="view" data-value="list" aria-label="Ver em lista" title="Lista">
-          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        </button>
-        <button type="button" class="view-btn" data-action="view" data-value="cards" aria-label="Ver em cards" title="Cards">
-          <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="content" id="mainContent" aria-live="polite" aria-busy="false"></div>
-
-    <!-- Faixa de atualização -->
-    <section class="update-banner" aria-label="Atualização das notícias">
-      <div class="update-copy">
-        <h2>Fique por dentro</h2>
-        <p>O robô coleta as fontes a cada ~30 minutos e esta página confere novidades a cada 5. Instale o Tem News como app para abrir mais rápido.</p>
-      </div>
-      <button type="button" class="btn-primary btn-lg" data-action="refresh">Atualizar agora</button>
-    </section>
   </main>
-
-  <!-- Rodapé -->
-  <footer class="site-footer">
-    <div class="footer-in">
-      <div class="footer-brand">
-        <div class="footer-logo"><img class="logo-img" src="icons/logo-tem.png?v=5" alt="Tem News"></div>
-        <p>Notícias do Brasil que importam para você: economia, futebol, política, IA e tecnologia.</p>
-        <p class="footer-note">Resumos gerados por IA a partir dos títulos e trechos publicados pelas fontes. Confira sempre a matéria original.</p>
+  <noscript>Ative o JavaScript para carregar o seu feed de notícias.</noscript>
+  <footer>
+    <div class="wrap">
+      <div class="foot-in">
+        <section class="foot-brand">
+          <a class="logo" data-action="category" data-value="all" href="#todas" aria-label="TemNews — início"><img src="icons/simbolo.svg" width="44" height="36" alt="">TemNews</a>
+          <p>Seu radar de economia, futebol, política e tecnologia.</p>
+          <p id="syncNote"></p>
+        </section>
+        <nav aria-label="Explorar">
+          <h2>Explorar</h2>
+          <a href="#ultimas">Últimas notícias</a><a href="#jogos">Jogos de hoje</a>
+          <a href="#favoritos">Favoritos</a><a href="#historico">Histórico</a>
+        </nav>
+        <nav aria-label="Editorias" id="footerCats"></nav>
+        <section class="status">
+          <h2>Fontes de notícias</h2>
+          <p id="lastUpdated"></p>
+          <div id="sourcesStatus">Consultando fontes…</div>
+          <button class="text-link" data-action="refresh"><span data-icon="refresh"></span>Atualizar agora</button>
+        </section>
       </div>
-      <nav class="footer-col" aria-label="Explorar">
-        <h4>Explorar</h4>
-        <a href="#todas" data-action="category" data-value="all">Todas as notícias</a>
-        <a href="#jogos" data-action="category" data-value="jogos">Jogos de hoje</a>
-        <a href="#favoritos" data-action="category" data-value="favorites">Favoritos</a>
-        <a href="#historico" data-action="category" data-value="history">Histórico</a>
-        <button type="button" data-action="open-search">Buscar</button>
-      </nav>
-      <nav class="footer-col" id="footerCats" aria-label="Editorias"><!-- gerado pelo app.js --></nav>
-      <section class="footer-col footer-status" aria-label="Status das fontes">
-        <h4>Monitoramento</h4>
-        <div class="status-line"><span class="status-pulse" aria-hidden="true"></span>Última atualização: <strong id="lastUpdated">—</strong></div>
-        <div class="sources-status" id="sourcesStatus">Verificando fontes…</div>
-        <div class="footer-small" id="syncNote"></div>
-      </section>
+      <div class="foot-end">
+        <span>Tem News · Uso pessoal</span>
+        <button data-action="about">Sobre o Tem News e créditos</button>
+        <button data-action="top">Voltar ao topo <span data-icon="up"></span></button>
+      </div>
     </div>
-    <div class="footer-bottom"><span>© 2026 Tem News · Uso pessoal</span><span>Coleta automática a cada ~30 minutos</span></div>
   </footer>
-</div>
+  <nav class="bottom" aria-label="Navegação rápida">
+    <button data-action="category" data-value="all"><span data-icon="home"></span>Início</button>
+    <button data-action="category" data-value="latest"><span data-icon="radio"></span>Últimas</button>
+    <button data-action="category" data-value="jogos"><span data-icon="ball"></span>Jogos</button>
+    <button data-action="category" data-value="favorites"><span data-icon="save"></span>Favoritos</button>
+    <button data-action="category" data-value="history"><span data-icon="history"></span>Histórico</button>
+  </nav>
+  <button class="icon to-top" id="toTop" data-action="top" aria-label="Voltar ao topo" hidden><span data-icon="up"></span></button>
 
-<!-- Navegação inferior: aparece apenas em telas pequenas. -->
-<nav class="mobile-bottom-nav" aria-label="Navegação rápida">
-  <button type="button" class="mobile-nav-item active" data-action="category" data-value="all" aria-label="Início">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Início</span>
-  </button>
-  <button type="button" class="mobile-nav-item" data-action="category" data-value="jogos" aria-label="Jogos de hoje">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 8 3.5 2.5-1.3 4.1H9.8L8.5 10.5z"/></svg><span>Jogos</span>
-  </button>
-  <button type="button" class="mobile-nav-item" data-action="open-sidebar" data-nav-group="categories" aria-label="Editorias">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Editorias</span>
-  </button>
-  <button type="button" class="mobile-nav-item" data-action="category" data-value="favorites" aria-label="Favoritos">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg><span>Favoritos</span>
-  </button>
-  <button type="button" class="mobile-nav-item" data-action="category" data-value="history" aria-label="Histórico">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span>
-  </button>
-</nav>
-
-<button type="button" class="to-top" id="toTop" aria-label="Voltar ao topo"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
-
-<!-- Painel de leitura da notícia -->
-<div class="panel-backdrop" id="panelBackdrop" data-action="close-panel"></div>
-<aside class="news-panel" id="newsPanel" role="dialog" aria-modal="true" aria-label="Detalhes da notícia" aria-hidden="true">
-  <button type="button" class="panel-close" id="panelClose" data-action="close-panel" aria-label="Fechar notícia">
-    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-  </button>
-  <div class="panel-scroll" id="panelContent"></div>
-</aside>
-
-<!-- Busca global -->
-<div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Buscar notícias" aria-hidden="true">
-  <div class="search-backdrop" id="searchBackdrop" data-action="close-search"></div>
-  <div class="search-panel">
-    <div class="search-input-wrap">
-      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-      <input type="text" id="searchInput" placeholder="Buscar notícias, temas ou pessoas..." autocomplete="off" aria-label="Termo de busca">
-      <button type="button" class="search-esc" data-action="close-search" aria-label="Fechar busca">Esc</button>
+  <dialog id="sidebar" class="sheet" aria-label="Menu de navegação">
+    <div class="bar">
+      <span class="logo"><img src="icons/simbolo.svg" width="44" height="36" alt="">TemNews</span>
+      <button class="icon" data-action="close" aria-label="Fechar menu"><span data-icon="close"></span></button>
     </div>
-    <div class="search-results" id="searchResults"></div>
-  </div>
-</div>
-
-<!-- Modo de leitura -->
-<div class="reader" id="reader" role="dialog" aria-modal="true" aria-label="Modo de leitura" aria-hidden="true">
-  <div class="reader-bar">
-    <button type="button" class="reader-btn" data-action="close-reader" aria-label="Fechar leitura"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <span class="reader-pos" id="readerPos"></span>
-    <div class="reader-tools">
-      <button type="button" class="reader-btn" data-action="reader-font" data-value="-1" aria-label="Diminuir a letra">A−</button>
-      <button type="button" class="reader-btn" data-action="reader-font" data-value="1" aria-label="Aumentar a letra">A+</button>
-      <button type="button" class="reader-btn" data-action="reader-prev" aria-label="Notícia anterior"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
-      <button type="button" class="reader-btn" data-action="reader-next" aria-label="Próxima notícia"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    <div class="drawer">
+      <p class="greeting" id="greeting"></p>
+      <nav id="mainNav" aria-label="Biblioteca"></nav>
+      <h2>Editorias</h2><nav id="categoryNav" aria-label="Navegar pelas editorias"></nav>
+      <h2>Filtros rápidos</h2><nav id="quickFilters" aria-label="Filtros rápidos"></nav>
+      <div id="menuStatus"></div>
     </div>
-    <span class="reader-progress" aria-hidden="true"></span>
-  </div>
-  <article class="reader-doc" id="readerBody"></article>
-</div>
-
-<div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
-
-<script src="assets/js/config.js?v=7"></script>
-<script src="assets/js/api.js?v=10"></script>
-<script src="assets/js/favorites.js?v=6"></script>
-<script src="assets/js/sync.js?v=1"></script>
-<script src="assets/js/app.js?v=20"></script>
-<script src="assets/js/pwa.js?v=2"></script>
+  </dialog>
+  <dialog id="searchOverlay" aria-label="Buscar notícias">
+    <div class="search-line">
+      <span data-icon="search"></span>
+      <input type="search" id="searchInput" placeholder="Buscar notícias, temas ou times" autocomplete="off" maxlength="120" aria-label="Termo de busca" autofocus>
+      <button class="icon" data-action="close" aria-label="Fechar busca"><span data-icon="close"></span></button>
+    </div>
+    <div id="searchResults" aria-live="polite"></div>
+  </dialog>
+  <dialog id="newsPanel" class="sheet" aria-labelledby="panelTitle">
+    <div class="bar">
+      <button class="icon" data-action="close" id="panelClose" aria-label="Fechar notícia"><span data-icon="close"></span></button>
+      <button class="text-link" data-action="open-reader"><span data-icon="book"></span>Modo leitura</button>
+      <div id="panelTools"></div>
+    </div>
+    <div class="panel-scroll" id="panelContent"></div>
+  </dialog>
+  <dialog id="reader" aria-label="Modo leitura">
+    <div class="bar">
+      <button class="icon" data-action="close" aria-label="Fechar leitura"><span data-icon="close"></span></button>
+      <span id="readerPos"></span>
+      <button class="icon" data-action="reader-font" data-value="-1" aria-label="Diminuir a letra">A−</button>
+      <button class="icon" data-action="reader-font" data-value="1" aria-label="Aumentar a letra">A+</button>
+      <button class="icon" data-action="reader-prev" aria-label="Notícia anterior"><span data-icon="left"></span></button>
+      <button class="icon" data-action="reader-next" aria-label="Próxima notícia"><span data-icon="right"></span></button>
+    </div>
+    <article id="readerBody"></article>
+  </dialog>
+  <dialog id="confirm" class="small" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Limpar histórico?</h2><p id="confirmMsg"></p>
+    <div><button class="secondary" data-action="close">Cancelar</button><button class="primary" data-action="clear-confirmed">Limpar histórico</button></div>
+  </dialog>
+  <dialog id="about" class="small" aria-labelledby="aboutTitle">
+    <button class="icon" data-action="close" aria-label="Fechar"><span data-icon="close"></span></button>
+    <h2 id="aboutTitle">Sobre o Tem News</h2>
+    <p>O portal reúne os títulos e trechos dos veículos indicados em cada notícia. Os resumos por IA, quando disponíveis, usam apenas esses trechos e podem conter erros. Confira a matéria original.</p>
+    <p>A coleta é programada a cada 30 minutos. A capa procura atualizações a cada 5 minutos enquanto está aberta. Os placares podem ter atraso.</p>
+    <p>As fotos dos feeds pertencem às respectivas fontes. Para notícias sobre a política brasileira sem foto, usamos a imagem ilustrativa do <a href="https://commons.wikimedia.org/wiki/File:Tiago_Lubiana_-_Congresso_Nacional.jpg" target="_blank" rel="noopener">Congresso Nacional, de Tiago Lubiana</a>, em WebP, sob licença <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
+    <p>Clima por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Tipografia <a href="assets/fonts/OFL.txt">Onest</a>.</p>
+  </dialog>
+  <div id="toastWrap" role="status" aria-live="polite"></div>
 </body>
 </html>

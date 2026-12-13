@@ -111,7 +111,6 @@ export function passesFilter(source, title, summary = '') {
  * "Destaque" = assuntos que costumam ser relevantes (poucos por dia).
  */
 const IMPORTANCE_TERMS = {
-  urgent: ['urgente', 'plantao', 'ultima hora', 'extra extra'],
   high: [
     'stf', 'tse', 'decreto', 'policia federal', 'cpi', 'sanciona', 'renuncia', 'impeachment',
     'golpe de estado', 'demite tecnico', 'demitido', 'convocacao da selecao', 'convocados',
@@ -122,7 +121,7 @@ const _imp = Object.fromEntries(Object.entries(IMPORTANCE_TERMS).map(([l, t]) =>
 
 export function classifyImportance(title) {
   const t = normalizeText(title);
-  if (_imp.urgent.some(re => re.test(t))) return 'urgent';
+  if (/^(urgente|plantao|ultima hora|extra extra)\b/.test(t)) return 'urgent';
   if (_imp.high.some(re => re.test(t))) return 'high';
   return 'medium';
 }

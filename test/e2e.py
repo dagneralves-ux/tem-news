@@ -1,5 +1,5 @@
 """Teste no navegador. Uso: python3 test/e2e.py http://localhost:8790 [pasta_de_prints]"""
-import sys
+import sys, shutil
 from playwright.sync_api import sync_playwright
 base=sys.argv[1]; shots=sys.argv[2] if len(sys.argv)>2 else None
 errs=[]; fails=[]
@@ -7,7 +7,7 @@ def check(name,cond):
     print(('  ok   ' if cond else '  FALHOU ')+name)
     if not cond: fails.append(name)
 with sync_playwright() as p:
-    b=p.chromium.launch()
+    b=p.chromium.launch(executable_path=shutil.which('chromium'))
     for label,vp in (('desktop',{'width':1400,'height':900}),('celular',{'width':390,'height':800})):
         ctx=b.new_context(viewport=vp); pg=ctx.new_page()
         pg.on('pageerror',lambda e:errs.append(str(e)))
@@ -25,6 +25,38 @@ with sync_playwright() as p:
         check('sem link de admin', pg.locator('a[href*="admin"]').count()==0)
         check('status das fontes', '2 de 3' in pg.inner_text('#sourcesStatus'))
         if shots: pg.screenshot(path=f'{shots}_{label}_home.png')
+        check('capa sem repetição', pg.evaluate('''() => {
+          const ids = [...document.querySelectorAll('main a[data-action="open-panel"]')].map(a=>a.dataset.id);
+          return new Set(ids).size === ids.length;
+        }'''))
+        pg.locator('.hero [data-action=slide][data-value="1"]').click()
+        check('troca de manchete', pg.locator('.hero-dot[aria-current=true]').get_attribute('data-value')=='1')
+        pg.locator('.hero-slide.active h2 a').click()
+        check('painel de notícia', pg.locator('#newsPanel').is_visible())
+        pg.locator('[data-action=open-reader]').click()
+        before=pg.inner_text('#readerPos')
+        pg.keyboard.press('ArrowRight')
+        check('setas no modo leitura',pg.inner_text('#readerPos')!=before)
+        pg.keyboard.press('Escape')
+        pg.locator('.theme').click()
+        check('tema escuro',pg.locator('html').get_attribute('data-theme')=='dark')
+        pg.locator('.theme').click()
+        pg.keyboard.press('Control+k'); pg.fill('#searchInput','Vasco'); pg.wait_for_timeout(200)
+        check('jogos na busca',pg.locator('.search-game').count()>0)
+        pg.locator('.search-game').first.click()
+        check('placar e agenda',pg.locator('.big-game').count()==1 and pg.locator('.games-grid .game').count()==3)
+        pg.locator('[data-action=jogos-liga][data-value="39"]').click()
+        check('filtro do campeonato',pg.locator('.games-grid .game').count()==1)
+        pg.evaluate("go('latest')")
+        pg.locator('[data-action=load-more]').click()
+        check('paginação',pg.locator('.item').count()>24)
+        pg.locator('[data-action=view][data-value=cards]').click()
+        check('alternância entre lista e cartões',pg.locator('.feed.cards').count()==1)
+        pg.locator('[data-action=view][data-value=list]').click()
+        pg.locator('[data-action=toggle-ai]').first.click()
+        check('resumo por IA',pg.locator('.inline-ai:not([hidden]) .summary').count()==1)
+        check('sem rolagem horizontal da página',pg.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
         pg.evaluate("go('ia')"); pg.wait_for_timeout(500)
         cards=pg.locator('.item').count()
         check('editoria IA lista só IA', cards>0 and all('IA e Tecnologia' in t for t in pg.locator('.item-cat').all_inner_texts()))

@@ -33,6 +33,7 @@ ok('assuntos: Adobe e GitHub', () => {
 ok('design e marketing não são mais editorias', () => assert.equal(classifyCategory('Campanha de marketing digital e identidade visual da marca'), null));
 ok('filtro futebol deixa vôlei de fora', () => assert.equal(passesFilter({ filtro: 'futebol' }, 'Vôlei: Brasil vence a Itália', ''), false));
 ok('filtro futebol deixa gol passar', () => assert.equal(passesFilter({ filtro: 'futebol' }, 'Gol do Corinthians decide', ''), true));
+ok('última hora no meio do título não é um aviso urgente', () => assert.equal(classifyImportance('Compras de Natal de última hora exigem atenção'), 'medium'));
 ok('URGENTE vira urgent', () => assert.equal(classifyImportance('URGENTE: Senado aprova PEC'), 'urgent'));
 ok('resposta da IA em lote', () => {
   const m = parseBatchResponse('```json\n[{"id":"a","summary":"Resumo <b>","points":["x"]},{"id":"zzz","summary":"fora"}]\n```', [{ id: 'a' }, { id: 'b' }]);
