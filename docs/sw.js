@@ -1,13 +1,13 @@
 /* O HTML contém todos os scripts e o estilo. A capa muda sem reinstalar o app. */
 const scope = new URL(self.registration.scope);
 const prefix = 'temnews:' + scope.pathname + ':';
-const version = prefix + '42';
+const version = prefix + '43';
 const timeLimit=ms=>typeof AbortSignal!=='undefined' && AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
 const photos = prefix + 'fotos';
 const absolute = path => new URL(path,scope).href;
-const documents = /^data\/(capa|news|jogos|status)\.json$/;
+const documents = /^data\/(capa|news|status)\.json$/;
 const assets = new Set(['assets/fonts/onest.woff2','icons/simbolo.svg','icons/favicon-64.png',
-  'icons/icon-192.png','icons/apple-touch-icon.png','manifest.json']);
+  'icons/icon-192.png','icons/apple-touch-icon.png']);
 
 async function keep(cache,key,res,path) {
   if(!res.ok || res.status!==200) return;
@@ -98,5 +98,5 @@ self.addEventListener('fetch',event=>{
   if(req.mode==='navigate' && (!path||path==='index.html'))event.respondWith(page(event));
   else if(documents.test(path))event.respondWith(live(event,path));
   else if(assets.has(path))event.respondWith(fromCache(event,false));
-  else if(/^(assets\/media|data\/(escudos|fotos))\//.test(path))event.respondWith(fromCache(event,true));
+  else if(/^(assets\/media|data\/fotos)\//.test(path))event.respondWith(fromCache(event,true));
 });

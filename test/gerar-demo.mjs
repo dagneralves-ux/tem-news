@@ -6,7 +6,10 @@ import { generateTrends } from '../scripts/lib/trends.js';
 import { ASSUNTOS, topicsOf } from '../scripts/lib/classify.js';
 
 const dest = process.argv[2];
-cpSync(new URL('../docs', import.meta.url), dest, { recursive: true });
+cpSync(new URL('../docs', import.meta.url), dest, {
+  recursive: true,
+  filter: path => !/(?:^|[\\/])(?:escudos|jogos\.json)$/.test(path)
+});
 const now = Date.now();
 const cats = Object.keys(CATEGORIES);
 const titles = {
@@ -40,17 +43,6 @@ writeFileSync(join(dest, 'data', 'news.json'), JSON.stringify({ atualizadoEm: ne
 writeFileSync(join(dest, 'data', 'status.json'), JSON.stringify({ verificadoEm: new Date().toISOString(), fontes: [
   { id: 'a', name: 'Trivela', ok: true, count: 8 }, { id: 'b', name: 'Adobe Blog', ok: false, count: 0, erro: 'HTTP 403' }, { id: 'c', name: 'Tecnoblog', ok: true, count: 12 }] }));
 console.log('demo ok', itens.length);
-
-// Partidas simuladas ficam apenas no diretório da demonstração.
-const jogos = ['ao_vivo','agendado','encerrado'].map((status,i)=>({
-  id:i+1, ligaId:i===1?39:71, liga:i===1?'Premier League':'Série A',
-  casa:{nome:['Santos','Arsenal','Botafogo'][i]},fora:{nome:['Vasco','Chelsea','Corinthians'][i]},
-  golsCasa:i===1?null:2,golsFora:i===1?null:1,status,minuto:i===0?58:null,
-  inicio:new Date(now+(i===1?90:-65)*60000).toISOString()
-}));
-writeFileSync(join(dest,'data','jogos.json'),JSON.stringify({
-  atualizadoEm:new Date().toISOString(),data:new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}),jogos
-}));
 
 // O teste deve usar a mesma edição nas duas respostas.
 const {writeCover}=await import('../scripts/capa.mjs');

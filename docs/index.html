@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tem News | Seu radar de notícias</title>
-  <meta name="description" content="Seu radar de economia, futebol, política, inteligência artificial e tecnologia. Leia as últimas notícias, acompanhe os jogos e salve as matérias que interessam.">
+  <meta name="description" content="Seu radar de economia, futebol, política, inteligência artificial e tecnologia. Leia as últimas notícias e salve as matérias que interessam.">
   <meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Qvfrc6r35nKQwENz+o7Bc4tZiYy884RSRMpqdZYx3Yg=' 'sha256-nwxBf2frxA+oF+GQKr6GEXewleX+ktbx/+w5Mdd3Vi4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src 'self' https://*.supabase.co https://api.open-meteo.com; base-uri 'self'; form-action 'self'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Qvfrc6r35nKQwENz+o7Bc4tZiYy884RSRMpqdZYx3Yg=' 'sha256-+by6QnNcD27HCTK0Df/9IG47P1ZCRqkrcK3ZKsoPbQk='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src 'self' https://*.supabase.co https://api.open-meteo.com; base-uri 'self'; form-action 'self'; object-src 'none'">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Tem News">
@@ -253,7 +253,7 @@ a:hover h3,.item-title a:hover,.sub-link:hover h3{color:var(--link)}
 .sub-link{display:block;border-top:1px solid var(--line);padding-block:17px}
 .sub-link h3{font-size:17px;font-weight:650;letter-spacing:-.022em;margin-bottom:5px}
 .end{text-align:center;margin-block:32px}
-.end:empty,#scoreboard:empty,.sections:empty,.bottom{display:none}
+.end:empty,.sections:empty,.bottom{display:none}
 .end .text-link{display:inline-flex;font-size:16px}
 .hero-slide.active .hero-body>*{animation:reveal-text .32s var(--ease)}
 @keyframes reveal-text{from{opacity:.5}to{opacity:1}}
@@ -268,7 +268,7 @@ a:hover h3,.item-title a:hover,.sub-link:hover h3{color:var(--link)}
 .section-header{align-items:center;padding-block:4px 22px}
 .section-title{font-size:clamp(30px,3vw,45px);letter-spacing:-.048em}
 .section-count{font-weight:530;font-size:.52em;vertical-align:middle;color:var(--muted);letter-spacing:-.02em}
-.filters,.topic-bar,.games-filters{display:flex;gap:8px;min-width:0}
+.filters,.topic-bar{display:flex;gap:8px;min-width:0}
 .toolbar{padding-bottom:15px;border-bottom:1px solid var(--line);margin-bottom:24px}
 .toolbar:has(.filters:empty){position:relative;border:0;padding:0;margin-top:-12px;min-height:40px}
 .filter-btn{border-radius:24px;white-space:nowrap;min-height:38px;padding:8px 16px;font-size:14px;font-weight:570;background:var(--light)}
@@ -357,10 +357,8 @@ dialog[open]::backdrop{opacity:1}
 .search-empty{padding:30px 0 50px;text-align:center;color:var(--muted);overflow-wrap:anywhere}
 .search-result-item{display:flex;text-align:left;align-items:center;justify-content:space-between;padding:16px 4px;gap:18px;width:100%}
 .search-result-item+.search-result-item{border-top:1px solid var(--line)}
-.search-result-item h3,.search-result-title{font-weight:660;font-size:17px;letter-spacing:-.022em;margin-top:6px}
+.search-result-item h3{font-weight:660;font-size:17px;letter-spacing:-.022em;margin-top:6px}
 .search-result-item>.ico{color:var(--muted)}
-.search-result-meta{font-size:13px;color:var(--muted)}
-.search-game{justify-content:flex-start}
 mark{color:inherit;background:var(--tint);box-shadow:inset 0 -2px var(--accent)}
 .small{width:min(460px,95%);padding:32px}
 .small h2{font-size:25px}
@@ -396,44 +394,6 @@ mark{color:inherit;background:var(--tint);box-shadow:inset 0 -2px var(--accent)}
 #reader h2{font-size:clamp(30px,2.2em,53px);line-height:1.1;text-wrap:balance}
 #reader .media{aspect-ratio:2.05}
 
-/* Placares */
-.games-panel{margin-top:48px}
-.agenda{display:flex;align-items:center;gap:24px;background:var(--light);padding:28px;border-radius:18px;margin-bottom:38px}
-.agenda>.ico{color:var(--link)}
-.agenda .text-link{margin-left:auto}
-.agenda h2{font-size:21px}
-.agenda p{margin-top:5px;font-size:15px;color:var(--muted)}
-@media(max-width:700px){.agenda{align-items:start;flex-direction:column;gap:15px;padding:19px}.agenda .text-link{margin-left:0}}
-.games-panel .block-head button{font-size:14px;color:var(--link)}
-.games-foot,.games-note{font-size:14px;color:var(--muted);margin-top:12px}
-.games-note{margin-top:-12px;margin-bottom:24px}
-.games-filters{margin:26px 0 18px;flex-wrap:wrap}
-.games-block,.big-games{margin-top:30px}
-.games-block h3,.big-title{font-size:21px}
-.score-list,.games-grid,.big-grid{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:16px}
-.game,.big-game{border:1px solid var(--line);padding:20px;border-radius:14px}
-.game-meta,.big-head,.game-team,.game-main,.big-main,.big-team{display:flex;align-items:center;gap:10px}
-.game-meta,.big-head{justify-content:space-between;color:var(--muted);font-size:13px}
-.game-main,.big-main{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);margin-block:14px 6px}
-.game-team{font-size:14px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
-.game-home{justify-content:end;text-align:right}
-.team-logo{width:29px;height:29px;object-fit:contain;flex:none}
-.team-logo-empty{border-radius:50%;background:var(--light);color:var(--muted);display:grid;place-items:center;font-weight:720;font-size:12px}
-.game-score,.big-score{font-weight:780;font-size:19px;text-align:center}
-.game-score i,.big-score i{font-style:normal;font-weight:440;opacity:.55;padding-inline:5px}
-.big-score{font-size:33px}
-.game-win{font-weight:790}
-.game-lose,.game-vs{color:var(--muted)}
-.game-live .game-state,.big-pill-live{color:var(--link)}
-.live-dot,.has-live:before{content:"";background:var(--accent);width:7px;height:7px;display:inline-block;border-radius:50%;margin-right:6px}
-.bottom .has-live:before{position:absolute;top:6px;left:calc(50% + 9px)}
-.big-main{margin:24px 0 10px}
-.big-team{flex-direction:column;text-align:center;font-size:18px}
-.big-team .team-logo{width:50px;height:50px}
-.big-game{background:var(--light);border:none}
-.big-game .team-logo-empty{background:var(--bg)}
-.big-pill{color:var(--link);font-weight:680}
-.big-game.is-live{background:var(--tint)}
 /* Rodapé */
 footer{border-top:1px solid var(--line);margin-top:60px;font-size:14px;color:var(--muted);background:var(--light)}
 .foot-in{display:grid;grid-template-columns:1.6fr 1fr 1fr 1.4fr;gap:40px;padding:50px 0}
@@ -544,7 +504,7 @@ footer .logo img{width:35px}
   .recent h3{font-size:17px;line-height:1.25;letter-spacing:-.024em;margin-top:6px}
   .recent{gap:18px;padding-block:17px}
   .recent:last-child{padding-bottom:0}
-  .highlights,.sections,.games-panel{margin-top:36px}
+  .highlights,.sections{margin-top:36px}
   .tile{flex-basis:calc((100% - var(--gap)) / 2)}
   .sections{grid-template-columns:1fr;gap:20px}
   .lead-link{flex-direction:row;align-items:center}
@@ -665,11 +625,6 @@ footer .logo img{width:35px}
   .search-line input{font-size:16px}
   #searchResults{padding:8px 16px 20px}
   .search-result-item h3{font-size:15px}
-  .game{padding:16px}
-  .game-team{font-size:13px;gap:6px}
-  .game-main{gap:6px}
-  .big-team{font-size:16px}
-  .team-logo{width:23px;height:23px}
 }
 @media(max-width:370px){
   .block-head h2{font-size:19px;gap:6px}
@@ -698,7 +653,6 @@ footer .logo img{width:35px}
       <a class="logo" href="#todas" data-action="category" data-value="all" aria-label="TemNews — início"><img src="icons/simbolo.svg" alt="" width="44" height="36">TemNews</a>
       <nav aria-label="Principal" id="nav">
         <div id="categoryTabs"><a class="tab active" href="#todas">Início</a></div>
-        <a class="tab" href="#jogos" data-action="category" data-value="jogos">Jogos</a>
       </nav>
       <div class="tools">
         <button class="search-btn" id="headerSearchInput" data-action="open-search" title="Buscar notícias" aria-keyshortcuts="Control+k Meta+k">
@@ -736,7 +690,7 @@ footer .logo img{width:35px}
         </section>
         <nav aria-label="Explorar">
           <h2>Explorar</h2>
-          <a href="#ultimas">Últimas notícias</a><a href="#jogos">Jogos de hoje</a>
+          <a href="#ultimas">Últimas notícias</a>
           <a href="#favoritos">Favoritos</a><a href="#historico">Histórico</a>
         </nav>
         <nav aria-label="Editorias" id="footerCats"></nav>
@@ -757,7 +711,6 @@ footer .logo img{width:35px}
   <nav class="bottom" aria-label="Navegação rápida">
     <button data-action="category" data-value="all"><span data-icon="home"></span>Início</button>
     <button data-action="category" data-value="latest"><span data-icon="radio"></span>Últimas</button>
-    <button data-action="category" data-value="jogos"><span data-icon="ball"></span>Jogos</button>
     <button data-action="category" data-value="favorites"><span data-icon="save"></span>Favoritos</button>
     <button data-action="category" data-value="history"><span data-icon="history"></span>Histórico</button>
   </nav>
@@ -779,7 +732,7 @@ footer .logo img{width:35px}
   <dialog id="searchOverlay" aria-label="Buscar notícias">
     <div class="search-line">
       <span data-icon="search"></span>
-      <input type="search" id="searchInput" placeholder="Buscar notícias, temas ou times" autocomplete="off" maxlength="120" aria-label="Termo de busca" autofocus>
+      <input type="search" id="searchInput" placeholder="Buscar notícias ou temas" autocomplete="off" maxlength="120" aria-label="Termo de busca" autofocus>
       <button class="icon" data-action="close" aria-label="Fechar busca"><span data-icon="close"></span></button>
     </div>
     <div id="searchResults" aria-live="polite"></div>
@@ -811,7 +764,7 @@ footer .logo img{width:35px}
     <button class="icon" data-action="close" aria-label="Fechar"><span data-icon="close"></span></button>
     <h2 id="aboutTitle">Sobre o Tem News</h2>
     <p>O portal reúne os títulos e trechos dos veículos indicados em cada notícia. Os resumos por IA, quando disponíveis, usam apenas esses trechos e podem conter erros. Confira a matéria original.</p>
-    <p>A coleta é programada a cada 30 minutos. A capa procura atualizações a cada 5 minutos enquanto está aberta. Os placares podem ter atraso.</p>
+    <p>A coleta é programada a cada 30 minutos. A capa procura atualizações a cada 5 minutos enquanto está aberta.</p>
     <p>As fotos dos feeds pertencem às respectivas fontes. Para notícias sobre a política brasileira sem foto, usamos a imagem ilustrativa do <a href="https://commons.wikimedia.org/wiki/File:Tiago_Lubiana_-_Congresso_Nacional.jpg" target="_blank" rel="noopener">Congresso Nacional, de Tiago Lubiana</a>, em WebP, sob licença <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
     <p>Clima por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Tipografia <a href="assets/fonts/OFL.txt">Onest</a>.</p>
   </dialog>
@@ -998,16 +951,6 @@ const API = {
     try {
       const res = await fetch('data/status.json', { cache: 'no-cache', signal: requestLimit(6000) });
       return res.ok ? await res.json() : null;
-    } catch { return null; }
-  },
-
-  /** Jogos do dia (opcional: data/jogos.json, gravado pelo robô quando há chave da API de futebol). */
-  async jogos() {
-    try {
-      const res = await fetch('data/jogos.json', { cache: 'no-cache', signal: requestLimit(6000) });
-      if (!res.ok) return null;
-      const json = await res.json();
-      return json && Array.isArray(json.jogos) ? json : null;
     } catch { return null; }
   },
 
@@ -1324,17 +1267,17 @@ const main = $('#mainContent');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const State = {
   category:'all', filter:'all', topic:'all', limit:CONFIG.PAGE_SIZE,
-  home:null, jogos:null, jogosLeague:'all', error:'', loading:false, index:new Map(),
+  home:null, error:'', loading:false, index:new Map(),
   panelId:null, readerId:null, readerList:[], lastQuery:'', view:preference('tn_view','list')==='cards'?'cards':'list',
 };
-const names = {all:'Início', favorites:'Favoritos',history:'Histórico',latest:'Últimas notícias',jogos:'Jogos de hoje'};
-const slug = {all:'todas',favorites:'favoritos',history:'historico',latest:'ultimas',jogos:'jogos'};
+const names = {all:'Início', favorites:'Favoritos',history:'Histórico',latest:'Últimas notícias'};
+const slug = {all:'todas',favorites:'favoritos',history:'historico',latest:'ultimas'};
 const filters = {all:'Tudo',today:'Hoje','24h':'Últimas 24h',urgent:'Urgentes',high:'Destaques'};
 const cats = () => Object.keys(CATEGORIES).filter(k => k!=='all');
 const categoryOf = key => CATEGORIES[key] || {label:names[key] || key};
 const catLabel = key => names[key] || categoryOf(key).label;
 const plainColor = key => /^#[\da-f]{6}$/i.test(categoryOf(key).color) ? categoryOf(key).color : '#dc4714';
-const safeImage = url => /^https:\/\/|^data\/escudos\/[\w.-]+$/.test(url || '') ? url : '';
+const safeImage = url => /^https:\/\//.test(url || '') ? url : '';
 const items = () => API._data?.itens || [];
 const findItem = id => State.index.get(id) || Store.getFavorites().find(n=>n.id===id) || Store.getHistory().find(n=>n.id===id);
 const remember = list => list.forEach(n=>State.index.set(n.id,n));
@@ -1463,7 +1406,6 @@ function renderHome() {
         <div class="controls" id="railControls">${arrows('scroll-rail','Destaque')}</div></div>
       <div class="rail scroller" id="rail">${tiles.map(tile).join('')}</div>
     </section>`:''}
-    <div id="scoreboard">${jogosDeHoje()?gamesPanelHtml(State.jogos):''}</div>
     <div class="sections">${sections.map(categorySection).join('')}</div>
     <div class="end">${more('latest','Ver todas as notícias')}</div>`;
 }
@@ -1513,170 +1455,7 @@ main.addEventListener('touchend',e=>{
   touch=null;
 },{passive:true});
 
-// Jogos e busca
-function jogosDeHoje() {
-  const j = State.jogos;
-  if (!j?.jogos?.length) return null;
-  return j.data === new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}) ? j : null;
-}
-
-function formatHora(iso) {
-  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-}
-
-const JOGO_OUTRO = { PST: 'Adiado', CANC: 'Cancelado', SUSP: 'Suspenso', ABD: 'Abandonado', AWD: 'Decidido', WO: 'W.O.' };
-
-function jogoEstado(g) {
-  if (g.status === 'ao_vivo') return { cls: 'live', txt: g.statusTxt === 'HT' ? 'Intervalo' : 'Em andamento' };
-  if (g.status === 'encerrado') return { cls: 'done', txt: g.statusTxt === 'AET' ? 'Encerrado (prorrog.)' : g.statusTxt === 'PEN' ? 'Encerrado (pênaltis)' : 'Encerrado' };
-  if (g.status === 'agendado') return { cls: 'next', txt: formatHora(g.inicio) };
-  return { cls: 'other', txt: JOGO_OUTRO[g.statusTxt] || 'Sem data' };
-}
-
-function teamInitials(t) {
-  const n = String(t.nome || '?').replace(/[-–].*$/, '').trim().split(/\s+/);
-  return (n.length > 1 ? n[0][0] + n[1][0] : n[0].slice(0, 2)).toUpperCase();
-}
-
-function teamLogo(t) {
-  const src = safeImage(t.logo);
-  const ini = escapeHtml(teamInitials(t));
-  if (!src) return `<span class="team-logo team-logo-empty" aria-hidden="true">${ini}</span>`;
-  // se o escudo não carregar, vira uma bolinha com as iniciais (ver listener 'error' em init)
-  return `<img class="team-logo" src="${escapeHtml(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-ini="${ini}">`;
-}
-
-// escudo que falhou ao carregar -> iniciais do time
-document.addEventListener('error', e => {
-  const el = e.target;
-  if (el && el.tagName === 'IMG' && el.classList.contains('team-logo')) {
-    const span = document.createElement('span');
-    span.className = 'team-logo team-logo-empty';
-    span.setAttribute('aria-hidden', 'true');
-    span.textContent = el.dataset.ini || '';
-    el.replaceWith(span);
-  }
-}, true);
-
-function gameHtml(g, { showLeague = true } = {}) {
-  const st = jogoEstado(g);
-  const hasScore = g.golsCasa !== null && g.golsFora !== null && g.status !== 'agendado';
-  const pen = g.penaltis ? ` <small>(${Number(g.penaltis[0])}–${Number(g.penaltis[1])})</small>` : '';
-  const center = hasScore
-    ? `<span class="game-score">${Number(g.golsCasa)}<i>×</i>${Number(g.golsFora)}${pen}</span>`
-    : `<span class="game-score game-vs">×</span>`;
-  const fin = g.status === 'encerrado' && hasScore;
-  const wc = fin && g.golsCasa > g.golsFora ? ' game-win' : fin && g.golsCasa < g.golsFora ? ' game-lose' : '';
-  const wf = fin && g.golsFora > g.golsCasa ? ' game-win' : fin && g.golsFora < g.golsCasa ? ' game-lose' : '';
-  return `
-    <div class="game game-${st.cls}">
-      <div class="game-meta">
-        ${showLeague ? `<span class="game-liga">${escapeHtml(g.liga)}</span>` : ''}
-        <span class="game-state">${g.status === 'ao_vivo' ? '<b class="live-dot" aria-hidden="true"></b>' : ''}${escapeHtml(st.txt)}</span>
-      </div>
-      <div class="game-main">
-        <span class="game-team game-home${wc}"><span class="game-name">${escapeHtml(g.casa.nome)}</span>${teamLogo(g.casa)}</span>
-        ${center}
-        <span class="game-team game-away${wf}">${teamLogo(g.fora)}<span class="game-name">${escapeHtml(g.fora.nome)}</span></span>
-      </div>
-    </div>`;
-}
-
-// ── Destaque grande: jogos ao vivo ou o próximo jogo ─────────
-function contagemRegressiva(iso) {
-  const m = Math.round((new Date(iso) - Date.now()) / 60000);
-  if (m <= 1) return 'começa agora';
-  if (m < 60) return `começa em ${m} min`;
-  const h = Math.floor(m / 60), r = m % 60;
-  return `começa em ${h}h${r ? ` ${r}min` : ''}`;
-}
-
-function bigGameHtml(g, kind) {
-  const hasScore = g.golsCasa !== null && g.golsFora !== null;
-  const minuto = g.statusTxt === 'HT' ? 'Intervalo' : g.minuto ? `${Number(g.minuto)}'` : 'Em andamento';
-  const pill = kind === 'live'
-    ? `<span class="big-pill big-pill-live"><b class="live-dot" aria-hidden="true"></b>EM JOGO · ${escapeHtml(minuto)}</span>`
-    : `<span class="big-pill">${escapeHtml(contagemRegressiva(g.inicio))} · ${escapeHtml(formatHora(g.inicio))}</span>`;
-  const placar = kind === 'live' && hasScore
-    ? `<span class="big-score">${Number(g.golsCasa)}<i>×</i>${Number(g.golsFora)}</span>`
-    : '<span class="big-score big-vs">×</span>';
-  return `
-    <article class="big-game${kind === 'live' ? ' is-live' : ''}">
-      <div class="big-head"><span class="big-liga">${escapeHtml(g.liga)}${g.rodada ? ` · ${escapeHtml(g.rodada)}` : ''}</span>${pill}</div>
-      <div class="big-main">
-        <div class="big-team">${teamLogo(g.casa)}<strong>${escapeHtml(g.casa.nome)}</strong></div>
-        ${placar}
-        <div class="big-team">${teamLogo(g.fora)}<strong>${escapeHtml(g.fora.nome)}</strong></div>
-      </div>
-    </article>`;
-}
-
-function featuredGamesHtml(jogos) {
-  const live = jogos.filter(g => g.status === 'ao_vivo');
-  if (live.length) {
-    return `<section class="big-games" aria-label="Jogos ao vivo agora">
-      <h3 class="big-title"><b class="live-dot" aria-hidden="true"></b>Em andamento</h3>
-      <div class="big-grid">${live.slice(0, 4).map(g => bigGameHtml(g, 'live')).join('')}</div></section>`;
-  }
-  const next = jogos.filter(g => g.status === 'agendado' && new Date(g.inicio) > Date.now() - 5 * 60000)
-    .sort((a, b) => new Date(a.inicio) - new Date(b.inicio))[0];
-  return next
-    ? `<section class="big-games" aria-label="Próximo jogo"><h3 class="big-title">Próximo jogo</h3><div class="big-grid">${bigGameHtml(next, 'next')}</div></section>`
-    : '';
-}
-
-function gamesPanelHtml(j) {
-  const rank = g => (g.status === 'ao_vivo' ? 0 : g.status === 'agendado' ? 1 : g.status === 'encerrado' ? 2 : 3);
-  const top = [...j.jogos].sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? new Date(b.inicio) - new Date(a.inicio) : new Date(a.inicio) - new Date(b.inicio))).slice(0, 3);
-  return `
-    <aside class="games-panel" aria-label="Jogos de hoje">
-      <div class="block-head"><h3>Jogos de hoje</h3><button type="button" data-action="category" data-value="jogos">Ver todos (${j.jogos.length})</button></div>
-      <div class="score-list">${top.map(g => gameHtml(g)).join('')}</div>
-      <div class="games-foot">Atualizado às ${escapeHtml(formatHora(j.atualizadoEm))}</div>
-    </aside>`;
-}
-
-function renderJogos(content) {
-  const j = State.jogos;
-  const hoje = jogosDeHoje();
-  if (!hoje) {
-    const ok = j?.data === new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}) && !j?.erro;
-    const title = ok ? 'Sem partidas programadas para hoje' : 'Agenda indisponível no momento';
-    const info = ok ? 'Nenhum dos campeonatos acompanhados tem partida nesta data.'
-      : 'Os horários e placares vão aparecer aqui assim que a agenda estiver disponível.';
-    const recents = items().filter(n=>n.category==='futebol').slice(0,4);
-    content.innerHTML = `<h1 class="section-title">Jogos de hoje</h1>
-      <div class="agenda" style="margin-top:22px">${icon('ball',36)}
-        <div><h2>${title}</h2><p>${info}</p></div>
-        <button class="text-link" data-action="refresh">${icon('refresh',16)} Atualizar</button>
-      </div>
-      ${recents.length?`<section><div class="block-head"><h2>Últimas do futebol</h2>${more('futebol')}</div>
-        <div class="rail scroller">${recents.map(tile).join('')}</div></section>`:more('all','Voltar ao início')}`;
-    return;
-  }
-  const ligas = [];
-  hoje.jogos.forEach(g => { if (!ligas.find(l => l.id === g.ligaId)) ligas.push({ id: g.ligaId, nome: g.liga }); });
-  if (State.jogosLeague !== 'all' && !ligas.find(l => String(l.id) === State.jogosLeague)) State.jogosLeague = 'all';
-  const chips = [{ id: 'all', nome: 'Todos', n: hoje.jogos.length }, ...ligas.map(l => ({ ...l, n: hoje.jogos.filter(g => g.ligaId === l.id).length }))]
-    .map(l => `<button type="button" class="filter-btn${String(l.id) === State.jogosLeague ? ' active' : ''}" data-action="jogos-liga" data-value="${escapeHtml(l.id)}">${escapeHtml(l.nome)} <small>${l.n}</small></button>`).join('');
-
-  const groups = ligas.filter(l => State.jogosLeague === 'all' || String(l.id) === State.jogosLeague).map(l => `
-    <section class="block games-block">
-      <div class="block-head"><h3 class="block-title">${escapeHtml(l.nome)}</h3></div>
-      <div class="games-grid">${hoje.jogos.filter(g => g.ligaId === l.id).map(g => gameHtml(g, { showLeague: false })).join('')}</div>
-    </section>`).join('');
-
-  const dia = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-  content.innerHTML = `
-    <div class="section-header">
-      <h1 class="section-title">Jogos de hoje <span class="section-count">${hoje.jogos.length}</span></h1>
-    </div>
-    <p class="games-note">${escapeHtml(dia)} · atualizado às ${escapeHtml(formatHora(hoje.atualizadoEm))}. Os placares são atualizados pelo robô a cada ~30 minutos, então podem ter pequeno atraso.</p>
-    ${featuredGamesHtml(hoje.jogos.filter(g => State.jogosLeague === 'all' || String(g.ligaId) === State.jogosLeague))}
-    <div class="filters-bar games-filters" aria-label="Filtrar por campeonato">${chips}</div>
-    ${groups}`;
-}
-
+// Busca de notícias
 const RECENT_KEY = 'tn_recent_q';
 function recentQueries() {
   try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(r) ? r.slice(0, 5) : []; } catch { return []; }
@@ -1717,31 +1496,6 @@ function highlight(text, terms) {
 function searchTerms(q) {
   return [...q].map(normChar).join('').split(' ').filter(t => t.length >= 2);
 }
-
-function gameMatches(q) {
-  const terms = searchTerms(q);
-  const j = jogosDeHoje();
-  if (!terms.length || !j) return [];
-  return j.jogos.filter(g => {
-    const hay = [...`${g.casa.nome} ${g.fora.nome}`].map(normChar).join('');
-    return terms.every(t => hay.includes(t));
-  }).slice(0, 3);
-}
-
-function searchGamesHtml(list, terms) {
-  if (!list.length) return '';
-  return `<div class="search-group-label">Jogos de hoje</div>` + list.map(g => {
-    const st = jogoEstado(g);
-    const placar = g.golsCasa !== null && g.status !== 'agendado' ? ` ${Number(g.golsCasa)} × ${Number(g.golsFora)}` : '';
-    return `<button type="button" class="search-result-item search-game" data-action="search-jogos">
-      <div class="search-result-icon">${icon("ball")}</div>
-      <div class="search-result-body">
-        <div class="search-result-title">${highlight(g.casa.nome, terms)}${placar || ' ×'} ${highlight(g.fora.nome, terms)}</div>
-        <div class="search-result-meta">${escapeHtml(g.liga)} · ${escapeHtml(st.txt)}</div>
-      </div></button>`;
-  }).join('') + '<div class="search-group-label">Notícias</div>';
-}
-
 
 // Listas e biblioteca pessoal
 function excerpt(n) {
@@ -1822,10 +1576,7 @@ function render(enter=true) {
   const view=State.category;
   photos && photos.disconnect();
   main.classList.remove('arrive');
-  if(view==='jogos') {
-    if(State.gamesLoading && !State.jogos) main.innerHTML=skeleton;
-    else renderJogos(main);
-  } else if(view==='favorites'||view==='history') main.innerHTML=listing();
+  if(view==='favorites'||view==='history') main.innerHTML=listing();
   else if(!State.home) main.innerHTML=State.error?emptyStateHtml('refresh','Não foi possível carregar as notícias',State.error,retry):skeleton;
   else if(view==='all') {
     main.innerHTML=renderHome();
@@ -1848,7 +1599,6 @@ function updateLabels() {
     el.classList.toggle('active',active);
     if(active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
   });
-  $$('[data-value="jogos"]').forEach(el=>el.classList.toggle('has-live',!!jogosDeHoje()?.jogos.some(g=>g.status==='ao_vivo')));
   const active=$('#nav .active');
   if(active && $('#nav').scrollWidth>$('#nav').clientWidth)
     $('#nav').scrollTo({left:active.offsetLeft-24,behavior:'instant'});
@@ -1860,7 +1610,7 @@ function buildChrome() {
   $('#categoryTabs').innerHTML=['all',...categories].map(k=>`<a class="tab" ${link(k)}>${h(catLabel(k))}</a>`).join('');
   const row=(k,symbol,count)=>`<a class="nav-item" ${link(k)}>${icon(symbol,19)}${h(catLabel(k))}
     <span id="badge-${h(k)}">${count??''}</span></a>`;
-  $('#mainNav').innerHTML=row('all','home',State.home?.total ?? items().length)+row('latest','radio')+row('jogos','ball')+
+  $('#mainNav').innerHTML=row('all','home',State.home?.total ?? items().length)+row('latest','radio')+
     row('favorites','save',favorites.size)+row('history','history',seen.size);
   $('#categoryNav').innerHTML=categories.map(k=>row(k,catIcons[k],State.home?.counts[k]||0)).join('');
   $('#quickFilters').innerHTML=['today','urgent','high'].map((key,i)=>`<a class="nav-item" data-action="category" data-value="latest"
@@ -1882,7 +1632,6 @@ function go(key,{filter='all',topic='all',push=true}={}) {
   State.category=k;
   State.topic=topic;
   State.limit=CONFIG.PAGE_SIZE;
-  State.jogosLeague='all';
   heroIndex=0;
   if(push) {
     const params=new URLSearchParams();
@@ -1897,6 +1646,8 @@ function go(key,{filter='all',topic='all',push=true}={}) {
   window.scrollTo({top:0,behavior:'instant'});
 }
 function route() {
+  // Atalhos de versões antigas levam à editoria de futebol.
+  if(location.hash==='#jogos') history.replaceState(history.state,'','#futebol');
   const [hash,params]=location.hash.slice(1).split('?');
   if(hash==='mainContent') { main.focus(); return; }
   const q=new URLSearchParams(params);
@@ -2043,11 +1794,10 @@ async function performSearch(value) {
     const {items:results,total}=await API.get('/api/search?q='+encodeURIComponent(q));
     if(req!==searchReq) return;
     const terms=searchTerms(q);
-    const games=searchGamesHtml(gameMatches(q),terms);
     remember(results);
-    box.innerHTML=games+(total?`<div class="search-group-label">${total===1?'1 resultado':total+' resultados'}${total>20?' · 20 mais relevantes':''}</div>`+results.map(n=>
-      `<a class="search-result-item" ${attributes(n)}><div>${meta(n,true)}<h3>${highlight(n.title,terms)}</h3></div>${icon('right',17)}</a>`).join(''):'');
-    if(!games&&!total)box.innerHTML=`<p class="search-empty">Nenhum resultado para “${h(q)}”.</p>`;
+    box.innerHTML=total?`<div class="search-group-label">${total===1?'1 resultado':total+' resultados'}${total>20?' · 20 mais relevantes':''}</div>`+results.map(n=>
+      `<a class="search-result-item" ${attributes(n)}><div>${meta(n,true)}<h3>${highlight(n.title,terms)}</h3></div>${icon('right',17)}</a>`).join(''):
+      `<p class="search-empty">Nenhum resultado para “${h(q)}”.</p>`;
   } catch(e) { if(req===searchReq)box.textContent=describeError(e); }
 }
 function updateTheme() {
@@ -2071,7 +1821,6 @@ function handleClick(e) {
     case 'reset': go(State.category);break;
     case 'view': setView(value);break;
     case 'load-more':loadMore(el);break;
-    case 'jogos-liga': State.jogosLeague=value;render();break;
     case 'slide':heroGo(heroIndex+Number(value));break;
     case 'hero-go':heroGo(Number(value));break;
     case 'scroll-rail':scrollRail(Number(value));break;
@@ -2086,7 +1835,6 @@ function handleClick(e) {
     case 'open-search':openSearch();break;
     case 'trend':openSearch(q);break;
     case 'search-clear':clearRecent();openSearch();break;
-    case 'search-jogos':saveRecent(State.lastQuery);go('jogos');break;
     case 'open-sidebar':showWindow('sidebar');break;
     case 'about':showWindow('about');break;
     case 'close':el.closest('dialog')?.close();break;
@@ -2209,15 +1957,6 @@ function today() {
   $('#topDate').textContent=date[0].toUpperCase()+date.slice(1);
   $('#greeting').textContent=(hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite')+', Dagner';
 }
-async function loadGames() {
-  State.gamesLoading=true;
-  const data=await API.jogos();
-  State.gamesLoading=false;
-  State.jogos=data || State.jogos;
-  if($('#scoreboard'))$('#scoreboard').innerHTML=jogosDeHoje()?gamesPanelHtml(State.jogos):'';
-  if(State.category==='jogos')render(false);
-  updateLabels();
-}
 function offlineNotice(value) {
   $('#notice').hidden=!value;
   $('#notice').textContent=value?'Sem acesso à atualização. Você está vendo a última versão disponível.':'';
@@ -2280,7 +2019,7 @@ function openEdition() {
     // Reserva a primeira transferência para as manchetes. Busca, editorias e
     // "Atualizar" podem antecipar o download da edição completa a qualquer momento.
     if(!State.loading) {
-      if(navigator.connection?.saveData) { loadGames(); loadSources(); }
+      if(navigator.connection?.saveData) loadSources();
       else fullTimer=setTimeout(()=>refresh(),1800);
     }
   }).catch(()=>refresh());
@@ -2301,7 +2040,6 @@ async function refresh(manual=false) {
     main.setAttribute('aria-busy','true');
   }
   if(first && State.error) { State.error=''; render(false); }
-  loadGames();
   try {
     const previous=State.home?.lastUpdated;
     const data=await API.load(manual || !incomplete);
@@ -2321,7 +2059,7 @@ async function refresh(manual=false) {
     loadSources();
   } catch(e) {
     State.error=describeError(e);
-    if(!State.home || (!API._data && !['all','favorites','history','jogos'].includes(State.category)))render(false);
+    if(!State.home || (!API._data && !['all','favorites','history'].includes(State.category)))render(false);
     if(State.home) offlineNotice(true);
     if(manual)toast('Não foi possível atualizar');
   } finally {
@@ -2356,11 +2094,6 @@ function init() {
     if(document.hidden)return;
     today();
     $$('time[datetime]').forEach(el=>el.textContent=formatRelativeDate(el.dateTime));
-    if(State.category==='jogos' && jogosDeHoje() && $('.big-pill:not(.big-pill-live)')) {
-      const next = State.jogos.jogos.filter(g=>g.status==='agendado' && (State.jogosLeague==='all'||String(g.ligaId)===State.jogosLeague))
-        .sort((a,b)=>Date.parse(a.inicio)-Date.parse(b.inicio)).find(g=>Date.parse(g.inicio)>Date.now()-300000);
-      if(next) $('.big-pill:not(.big-pill-live)').textContent=contagemRegressiva(next.inicio)+' · '+formatHora(next.inicio);
-    }
   },60000);
   today();
   openEdition();

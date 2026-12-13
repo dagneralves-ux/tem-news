@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tem News | Seu radar de notícias</title>
-  <meta name="description" content="Seu radar de economia, futebol, política, inteligência artificial e tecnologia. Leia as últimas notícias, acompanhe os jogos e salve as matérias que interessam.">
+  <meta name="description" content="Seu radar de economia, futebol, política, inteligência artificial e tecnologia. Leia as últimas notícias e salve as matérias que interessam.">
   <meta name="theme-color" content="#ffffff">
   <meta name="robots" content="noindex, nofollow">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' https: data:; connect-src 'self' https://*.supabase.co https://api.open-meteo.com; base-uri 'self'; form-action 'self'; object-src 'none'">
@@ -24,7 +24,6 @@
       <a class="logo" href="#todas" data-action="category" data-value="all" aria-label="TemNews — início"><img src="icons/simbolo.svg" alt="" width="44" height="36">TemNews</a>
       <nav aria-label="Principal" id="nav">
         <div id="categoryTabs"><a class="tab active" href="#todas">Início</a></div>
-        <a class="tab" href="#jogos" data-action="category" data-value="jogos">Jogos</a>
       </nav>
       <div class="tools">
         <button class="search-btn" id="headerSearchInput" data-action="open-search" title="Buscar notícias" aria-keyshortcuts="Control+k Meta+k">
@@ -62,7 +61,7 @@
         </section>
         <nav aria-label="Explorar">
           <h2>Explorar</h2>
-          <a href="#ultimas">Últimas notícias</a><a href="#jogos">Jogos de hoje</a>
+          <a href="#ultimas">Últimas notícias</a>
           <a href="#favoritos">Favoritos</a><a href="#historico">Histórico</a>
         </nav>
         <nav aria-label="Editorias" id="footerCats"></nav>
@@ -83,7 +82,6 @@
   <nav class="bottom" aria-label="Navegação rápida">
     <button data-action="category" data-value="all"><span data-icon="home"></span>Início</button>
     <button data-action="category" data-value="latest"><span data-icon="radio"></span>Últimas</button>
-    <button data-action="category" data-value="jogos"><span data-icon="ball"></span>Jogos</button>
     <button data-action="category" data-value="favorites"><span data-icon="save"></span>Favoritos</button>
     <button data-action="category" data-value="history"><span data-icon="history"></span>Histórico</button>
   </nav>
@@ -105,7 +103,7 @@
   <dialog id="searchOverlay" aria-label="Buscar notícias">
     <div class="search-line">
       <span data-icon="search"></span>
-      <input type="search" id="searchInput" placeholder="Buscar notícias, temas ou times" autocomplete="off" maxlength="120" aria-label="Termo de busca" autofocus>
+      <input type="search" id="searchInput" placeholder="Buscar notícias ou temas" autocomplete="off" maxlength="120" aria-label="Termo de busca" autofocus>
       <button class="icon" data-action="close" aria-label="Fechar busca"><span data-icon="close"></span></button>
     </div>
     <div id="searchResults" aria-live="polite"></div>
@@ -137,7 +135,7 @@
     <button class="icon" data-action="close" aria-label="Fechar"><span data-icon="close"></span></button>
     <h2 id="aboutTitle">Sobre o Tem News</h2>
     <p>O portal reúne os títulos e trechos dos veículos indicados em cada notícia. Os resumos por IA, quando disponíveis, usam apenas esses trechos e podem conter erros. Confira a matéria original.</p>
-    <p>A coleta é programada a cada 30 minutos. A capa procura atualizações a cada 5 minutos enquanto está aberta. Os placares podem ter atraso.</p>
+    <p>A coleta é programada a cada 30 minutos. A capa procura atualizações a cada 5 minutos enquanto está aberta.</p>
     <p>As fotos dos feeds pertencem às respectivas fontes. Para notícias sobre a política brasileira sem foto, usamos a imagem ilustrativa do <a href="https://commons.wikimedia.org/wiki/File:Tiago_Lubiana_-_Congresso_Nacional.jpg" target="_blank" rel="noopener">Congresso Nacional, de Tiago Lubiana</a>, em WebP, sob licença <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
     <p>Clima por <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Tipografia <a href="assets/fonts/OFL.txt">Onest</a>.</p>
   </dialog>

@@ -1,7 +1,7 @@
 {
   "name": "Tem News",
   "short_name": "Tem News",
-  "description": "Notícias de economia, futebol, política, IA e tecnologia. Salve as matérias e acompanhe os jogos do dia.",
+  "description": "Notícias de economia, futebol, política, IA e tecnologia. Salve as matérias para ler depois.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -33,17 +33,6 @@
       "name": "Últimas notícias",
       "short_name": "Últimas",
       "url": "./#ultimas"
-    },
-    {
-      "name": "Jogos de hoje",
-      "short_name": "Jogos",
-      "url": "./#jogos",
-      "icons": [
-        {
-          "src": "icons/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
     },
     {
       "name": "Economia",

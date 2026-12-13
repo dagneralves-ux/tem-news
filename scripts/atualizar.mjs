@@ -3,7 +3,7 @@
  *
  *   node scripts/atualizar.mjs            → busca os feeds, resume com IA e grava docs/data/news.json
  *
- * Variáveis opcionais (no GitHub: Settings > Secrets): GEMINI_API_KEY (resumos) e API_FOOTBALL_KEY (jogos do dia). Para testes: FONTES_FILE, DATA_DIR.
+ * Variável opcional para resumos por IA no GitHub Secrets: GEMINI_API_KEY. Para testes: FONTES_FILE, DATA_DIR.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -13,14 +13,12 @@ import { summarizeItems } from './lib/ai.js';
 import { generateTrends } from './lib/trends.js';
 import { CATEGORIES } from './lib/categorias.js';
 import { ASSUNTOS, topicsOf } from './lib/classify.js';
-import { buscarJogos, hojeSP, localizarEscudos } from './lib/jogos.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FONTES_FILE = process.env.FONTES_FILE || join(ROOT, 'fontes.json');
 const DATA_DIR = process.env.DATA_DIR || join(ROOT, 'docs', 'data');
 const NEWS_FILE = join(DATA_DIR, 'news.json');
 const STATUS_FILE = join(DATA_DIR, 'status.json');
-const JOGOS_FILE = join(DATA_DIR, 'jogos.json');
 
 const HOUR = 3600000;
 const MAX_AGE_MS = 7 * 24 * HOUR;
@@ -95,35 +93,6 @@ async function main() {
     console.log(`[Gravado] ${merged.length} notícias (${newOnes.length} novas, ${summaries.size} resumos)`);
   } else {
     console.log('[Sem novidades] nada a gravar.');
-  }
-
-  // Jogos de hoje (só roda com a chave API_FOOTBALL_KEY; se falhar, mantém os jogos do dia já salvos)
-  if (!env.API_FOOTBALL_KEY) {
-    console.log('[Jogos] pulado: o secret API_FOOTBALL_KEY não chegou ao robô (confira o arquivo .github/workflows/atualizar.yml).');
-  } else {
-    const prevJogos = readJson(JOGOS_FILE, null);
-    try {
-      const { data, jogos } = await buscarJogos({ key: env.API_FOOTBALL_KEY });
-      const ESC = join(DATA_DIR, 'escudos');
-      mkdirSync(ESC, { recursive: true });
-      await localizarEscudos(jogos, ESC, {
-        existe: id => existsSync(join(ESC, `${id}.png`)),
-        gravar: (id, buf) => writeFileSync(join(ESC, `${id}.png`), buf),
-      });
-      if (!prevJogos || JSON.stringify({ data: prevJogos.data, jogos: prevJogos.jogos }) !== JSON.stringify({ data, jogos }) || prevJogos.erro) {
-        writeFileSync(JOGOS_FILE, JSON.stringify({ atualizadoEm: new Date().toISOString(), data, jogos }));
-        console.log(`[Jogos] ${jogos.length} jogos em ${data}`);
-      } else {
-        console.log(`[Jogos] sem mudanças (${jogos.length} jogos em ${data}).`);
-      }
-    } catch (err) {
-      console.warn('[Jogos] ERRO:', err.message);
-      const temHoje = prevJogos && !prevJogos.erro && prevJogos.data === hojeSP() && prevJogos.jogos?.length;
-      if (!temHoje && prevJogos?.erro !== err.message) {
-        // grava o motivo para o site mostrar na aba Jogos
-        writeFileSync(JOGOS_FILE, JSON.stringify({ atualizadoEm: new Date().toISOString(), data: hojeSP(), jogos: [], erro: String(err.message).slice(0, 200) }));
-      }
-    }
   }
 
   // Saúde das fontes: só regrava se alguma fonte mudou de "funciona" para "falha" (ou vice-versa)

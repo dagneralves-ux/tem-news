@@ -9,18 +9,15 @@ const file = name=>new URL('../docs/'+name,import.meta.url);
 const text = name=>readFileSync(file(name),'utf8');
 const asset = (path,type)=>'data:'+type+';base64,'+readFileSync(file(path)).toString('base64');
 const data = {};
-for (const name of ['news','jogos','status']) {
+for (const name of ['news','status']) {
   const path='data/'+name+'.json';
   if(existsSync(file(path)))data[path]=JSON.parse(text(path));
 }
 const images = {'assets/media/congresso.webp':asset('assets/media/congresso.webp','image/webp')};
-for(const folder of ['fotos','escudos']) {
-  const dir='data/'+folder+'/';
-  if(!existsSync(file(dir)))continue;
-  for(const name of readdirSync(file(dir))) {
-    if(!/^[a-f0-9]+\.(webp|png)$/i.test(name))continue;
-    if(folder==='escudos'&&!JSON.stringify(data['data/jogos.json']||{}).includes(dir+name))continue;
-    images[dir+name]=asset(dir+name,'image/'+name.split('.').pop());
+const photosDir='data/fotos/';
+if(existsSync(file(photosDir))) {
+  for(const name of readdirSync(file(photosDir))) {
+    if(/^[a-f0-9]+\.(webp|png)$/i.test(name)) images[photosDir+name]=asset(photosDir+name,'image/'+name.split('.').pop());
   }
 }
 const issueDate=new Date(data['data/news.json'].atualizadoEm).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
@@ -38,7 +35,6 @@ const script = [
   text('assets/js/app.js')
     .replace('const src = local ||','const path = local ||')
     .replace('const attr = how', "const src = snapshot.images[path] || ''; const attr = how")
-    .replace('const src = safeImage(t.logo);',"const src = snapshot.images[t.logo] || '';")
     .replace('async function weather() {','async function weather() { return;')
     .replace("$('#topDate').textContent=date[0].toUpperCase()+date.slice(1);","$('#topDate').textContent='Edição de "+issueDate+"';")
     .replace('setInterval(autoRefresh,30000);','')

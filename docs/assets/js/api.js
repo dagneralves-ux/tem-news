@@ -67,16 +67,6 @@ const API = {
     } catch { return null; }
   },
 
-  /** Jogos do dia (opcional: data/jogos.json, gravado pelo robô quando há chave da API de futebol). */
-  async jogos() {
-    try {
-      const res = await fetch('data/jogos.json', { cache: 'no-cache', signal: requestLimit(6000) });
-      if (!res.ok) return null;
-      const json = await res.json();
-      return json && Array.isArray(json.jogos) ? json : null;
-    } catch { return null; }
-  },
-
   clearCache() { this._data = null; },
 
   async get(endpoint) {

@@ -52,17 +52,17 @@ const main = $('#mainContent');
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const State = {
   category:'all', filter:'all', topic:'all', limit:CONFIG.PAGE_SIZE,
-  home:null, jogos:null, jogosLeague:'all', error:'', loading:false, index:new Map(),
+  home:null, error:'', loading:false, index:new Map(),
   panelId:null, readerId:null, readerList:[], lastQuery:'', view:preference('tn_view','list')==='cards'?'cards':'list',
 };
-const names = {all:'Início', favorites:'Favoritos',history:'Histórico',latest:'Últimas notícias',jogos:'Jogos de hoje'};
-const slug = {all:'todas',favorites:'favoritos',history:'historico',latest:'ultimas',jogos:'jogos'};
+const names = {all:'Início', favorites:'Favoritos',history:'Histórico',latest:'Últimas notícias'};
+const slug = {all:'todas',favorites:'favoritos',history:'historico',latest:'ultimas'};
 const filters = {all:'Tudo',today:'Hoje','24h':'Últimas 24h',urgent:'Urgentes',high:'Destaques'};
 const cats = () => Object.keys(CATEGORIES).filter(k => k!=='all');
 const categoryOf = key => CATEGORIES[key] || {label:names[key] || key};
 const catLabel = key => names[key] || categoryOf(key).label;
 const plainColor = key => /^#[\da-f]{6}$/i.test(categoryOf(key).color) ? categoryOf(key).color : '#dc4714';
-const safeImage = url => /^https:\/\/|^data\/escudos\/[\w.-]+$/.test(url || '') ? url : '';
+const safeImage = url => /^https:\/\//.test(url || '') ? url : '';
 const items = () => API._data?.itens || [];
 const findItem = id => State.index.get(id) || Store.getFavorites().find(n=>n.id===id) || Store.getHistory().find(n=>n.id===id);
 const remember = list => list.forEach(n=>State.index.set(n.id,n));
@@ -191,7 +191,6 @@ function renderHome() {
         <div class="controls" id="railControls">${arrows('scroll-rail','Destaque')}</div></div>
       <div class="rail scroller" id="rail">${tiles.map(tile).join('')}</div>
     </section>`:''}
-    <div id="scoreboard">${jogosDeHoje()?gamesPanelHtml(State.jogos):''}</div>
     <div class="sections">${sections.map(categorySection).join('')}</div>
     <div class="end">${more('latest','Ver todas as notícias')}</div>`;
 }
@@ -241,170 +240,7 @@ main.addEventListener('touchend',e=>{
   touch=null;
 },{passive:true});
 
-// Jogos e busca
-function jogosDeHoje() {
-  const j = State.jogos;
-  if (!j?.jogos?.length) return null;
-  return j.data === new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}) ? j : null;
-}
-
-function formatHora(iso) {
-  return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-}
-
-const JOGO_OUTRO = { PST: 'Adiado', CANC: 'Cancelado', SUSP: 'Suspenso', ABD: 'Abandonado', AWD: 'Decidido', WO: 'W.O.' };
-
-function jogoEstado(g) {
-  if (g.status === 'ao_vivo') return { cls: 'live', txt: g.statusTxt === 'HT' ? 'Intervalo' : 'Em andamento' };
-  if (g.status === 'encerrado') return { cls: 'done', txt: g.statusTxt === 'AET' ? 'Encerrado (prorrog.)' : g.statusTxt === 'PEN' ? 'Encerrado (pênaltis)' : 'Encerrado' };
-  if (g.status === 'agendado') return { cls: 'next', txt: formatHora(g.inicio) };
-  return { cls: 'other', txt: JOGO_OUTRO[g.statusTxt] || 'Sem data' };
-}
-
-function teamInitials(t) {
-  const n = String(t.nome || '?').replace(/[-–].*$/, '').trim().split(/\s+/);
-  return (n.length > 1 ? n[0][0] + n[1][0] : n[0].slice(0, 2)).toUpperCase();
-}
-
-function teamLogo(t) {
-  const src = safeImage(t.logo);
-  const ini = escapeHtml(teamInitials(t));
-  if (!src) return `<span class="team-logo team-logo-empty" aria-hidden="true">${ini}</span>`;
-  // se o escudo não carregar, vira uma bolinha com as iniciais (ver listener 'error' em init)
-  return `<img class="team-logo" src="${escapeHtml(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-ini="${ini}">`;
-}
-
-// escudo que falhou ao carregar -> iniciais do time
-document.addEventListener('error', e => {
-  const el = e.target;
-  if (el && el.tagName === 'IMG' && el.classList.contains('team-logo')) {
-    const span = document.createElement('span');
-    span.className = 'team-logo team-logo-empty';
-    span.setAttribute('aria-hidden', 'true');
-    span.textContent = el.dataset.ini || '';
-    el.replaceWith(span);
-  }
-}, true);
-
-function gameHtml(g, { showLeague = true } = {}) {
-  const st = jogoEstado(g);
-  const hasScore = g.golsCasa !== null && g.golsFora !== null && g.status !== 'agendado';
-  const pen = g.penaltis ? ` <small>(${Number(g.penaltis[0])}–${Number(g.penaltis[1])})</small>` : '';
-  const center = hasScore
-    ? `<span class="game-score">${Number(g.golsCasa)}<i>×</i>${Number(g.golsFora)}${pen}</span>`
-    : `<span class="game-score game-vs">×</span>`;
-  const fin = g.status === 'encerrado' && hasScore;
-  const wc = fin && g.golsCasa > g.golsFora ? ' game-win' : fin && g.golsCasa < g.golsFora ? ' game-lose' : '';
-  const wf = fin && g.golsFora > g.golsCasa ? ' game-win' : fin && g.golsFora < g.golsCasa ? ' game-lose' : '';
-  return `
-    <div class="game game-${st.cls}">
-      <div class="game-meta">
-        ${showLeague ? `<span class="game-liga">${escapeHtml(g.liga)}</span>` : ''}
-        <span class="game-state">${g.status === 'ao_vivo' ? '<b class="live-dot" aria-hidden="true"></b>' : ''}${escapeHtml(st.txt)}</span>
-      </div>
-      <div class="game-main">
-        <span class="game-team game-home${wc}"><span class="game-name">${escapeHtml(g.casa.nome)}</span>${teamLogo(g.casa)}</span>
-        ${center}
-        <span class="game-team game-away${wf}">${teamLogo(g.fora)}<span class="game-name">${escapeHtml(g.fora.nome)}</span></span>
-      </div>
-    </div>`;
-}
-
-// ── Destaque grande: jogos ao vivo ou o próximo jogo ─────────
-function contagemRegressiva(iso) {
-  const m = Math.round((new Date(iso) - Date.now()) / 60000);
-  if (m <= 1) return 'começa agora';
-  if (m < 60) return `começa em ${m} min`;
-  const h = Math.floor(m / 60), r = m % 60;
-  return `começa em ${h}h${r ? ` ${r}min` : ''}`;
-}
-
-function bigGameHtml(g, kind) {
-  const hasScore = g.golsCasa !== null && g.golsFora !== null;
-  const minuto = g.statusTxt === 'HT' ? 'Intervalo' : g.minuto ? `${Number(g.minuto)}'` : 'Em andamento';
-  const pill = kind === 'live'
-    ? `<span class="big-pill big-pill-live"><b class="live-dot" aria-hidden="true"></b>EM JOGO · ${escapeHtml(minuto)}</span>`
-    : `<span class="big-pill">${escapeHtml(contagemRegressiva(g.inicio))} · ${escapeHtml(formatHora(g.inicio))}</span>`;
-  const placar = kind === 'live' && hasScore
-    ? `<span class="big-score">${Number(g.golsCasa)}<i>×</i>${Number(g.golsFora)}</span>`
-    : '<span class="big-score big-vs">×</span>';
-  return `
-    <article class="big-game${kind === 'live' ? ' is-live' : ''}">
-      <div class="big-head"><span class="big-liga">${escapeHtml(g.liga)}${g.rodada ? ` · ${escapeHtml(g.rodada)}` : ''}</span>${pill}</div>
-      <div class="big-main">
-        <div class="big-team">${teamLogo(g.casa)}<strong>${escapeHtml(g.casa.nome)}</strong></div>
-        ${placar}
-        <div class="big-team">${teamLogo(g.fora)}<strong>${escapeHtml(g.fora.nome)}</strong></div>
-      </div>
-    </article>`;
-}
-
-function featuredGamesHtml(jogos) {
-  const live = jogos.filter(g => g.status === 'ao_vivo');
-  if (live.length) {
-    return `<section class="big-games" aria-label="Jogos ao vivo agora">
-      <h3 class="big-title"><b class="live-dot" aria-hidden="true"></b>Em andamento</h3>
-      <div class="big-grid">${live.slice(0, 4).map(g => bigGameHtml(g, 'live')).join('')}</div></section>`;
-  }
-  const next = jogos.filter(g => g.status === 'agendado' && new Date(g.inicio) > Date.now() - 5 * 60000)
-    .sort((a, b) => new Date(a.inicio) - new Date(b.inicio))[0];
-  return next
-    ? `<section class="big-games" aria-label="Próximo jogo"><h3 class="big-title">Próximo jogo</h3><div class="big-grid">${bigGameHtml(next, 'next')}</div></section>`
-    : '';
-}
-
-function gamesPanelHtml(j) {
-  const rank = g => (g.status === 'ao_vivo' ? 0 : g.status === 'agendado' ? 1 : g.status === 'encerrado' ? 2 : 3);
-  const top = [...j.jogos].sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? new Date(b.inicio) - new Date(a.inicio) : new Date(a.inicio) - new Date(b.inicio))).slice(0, 3);
-  return `
-    <aside class="games-panel" aria-label="Jogos de hoje">
-      <div class="block-head"><h3>Jogos de hoje</h3><button type="button" data-action="category" data-value="jogos">Ver todos (${j.jogos.length})</button></div>
-      <div class="score-list">${top.map(g => gameHtml(g)).join('')}</div>
-      <div class="games-foot">Atualizado às ${escapeHtml(formatHora(j.atualizadoEm))}</div>
-    </aside>`;
-}
-
-function renderJogos(content) {
-  const j = State.jogos;
-  const hoje = jogosDeHoje();
-  if (!hoje) {
-    const ok = j?.data === new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}) && !j?.erro;
-    const title = ok ? 'Sem partidas programadas para hoje' : 'Agenda indisponível no momento';
-    const info = ok ? 'Nenhum dos campeonatos acompanhados tem partida nesta data.'
-      : 'Os horários e placares vão aparecer aqui assim que a agenda estiver disponível.';
-    const recents = items().filter(n=>n.category==='futebol').slice(0,4);
-    content.innerHTML = `<h1 class="section-title">Jogos de hoje</h1>
-      <div class="agenda" style="margin-top:22px">${icon('ball',36)}
-        <div><h2>${title}</h2><p>${info}</p></div>
-        <button class="text-link" data-action="refresh">${icon('refresh',16)} Atualizar</button>
-      </div>
-      ${recents.length?`<section><div class="block-head"><h2>Últimas do futebol</h2>${more('futebol')}</div>
-        <div class="rail scroller">${recents.map(tile).join('')}</div></section>`:more('all','Voltar ao início')}`;
-    return;
-  }
-  const ligas = [];
-  hoje.jogos.forEach(g => { if (!ligas.find(l => l.id === g.ligaId)) ligas.push({ id: g.ligaId, nome: g.liga }); });
-  if (State.jogosLeague !== 'all' && !ligas.find(l => String(l.id) === State.jogosLeague)) State.jogosLeague = 'all';
-  const chips = [{ id: 'all', nome: 'Todos', n: hoje.jogos.length }, ...ligas.map(l => ({ ...l, n: hoje.jogos.filter(g => g.ligaId === l.id).length }))]
-    .map(l => `<button type="button" class="filter-btn${String(l.id) === State.jogosLeague ? ' active' : ''}" data-action="jogos-liga" data-value="${escapeHtml(l.id)}">${escapeHtml(l.nome)} <small>${l.n}</small></button>`).join('');
-
-  const groups = ligas.filter(l => State.jogosLeague === 'all' || String(l.id) === State.jogosLeague).map(l => `
-    <section class="block games-block">
-      <div class="block-head"><h3 class="block-title">${escapeHtml(l.nome)}</h3></div>
-      <div class="games-grid">${hoje.jogos.filter(g => g.ligaId === l.id).map(g => gameHtml(g, { showLeague: false })).join('')}</div>
-    </section>`).join('');
-
-  const dia = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-  content.innerHTML = `
-    <div class="section-header">
-      <h1 class="section-title">Jogos de hoje <span class="section-count">${hoje.jogos.length}</span></h1>
-    </div>
-    <p class="games-note">${escapeHtml(dia)} · atualizado às ${escapeHtml(formatHora(hoje.atualizadoEm))}. Os placares são atualizados pelo robô a cada ~30 minutos, então podem ter pequeno atraso.</p>
-    ${featuredGamesHtml(hoje.jogos.filter(g => State.jogosLeague === 'all' || String(g.ligaId) === State.jogosLeague))}
-    <div class="filters-bar games-filters" aria-label="Filtrar por campeonato">${chips}</div>
-    ${groups}`;
-}
-
+// Busca de notícias
 const RECENT_KEY = 'tn_recent_q';
 function recentQueries() {
   try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(r) ? r.slice(0, 5) : []; } catch { return []; }
@@ -445,31 +281,6 @@ function highlight(text, terms) {
 function searchTerms(q) {
   return [...q].map(normChar).join('').split(' ').filter(t => t.length >= 2);
 }
-
-function gameMatches(q) {
-  const terms = searchTerms(q);
-  const j = jogosDeHoje();
-  if (!terms.length || !j) return [];
-  return j.jogos.filter(g => {
-    const hay = [...`${g.casa.nome} ${g.fora.nome}`].map(normChar).join('');
-    return terms.every(t => hay.includes(t));
-  }).slice(0, 3);
-}
-
-function searchGamesHtml(list, terms) {
-  if (!list.length) return '';
-  return `<div class="search-group-label">Jogos de hoje</div>` + list.map(g => {
-    const st = jogoEstado(g);
-    const placar = g.golsCasa !== null && g.status !== 'agendado' ? ` ${Number(g.golsCasa)} × ${Number(g.golsFora)}` : '';
-    return `<button type="button" class="search-result-item search-game" data-action="search-jogos">
-      <div class="search-result-icon">${icon("ball")}</div>
-      <div class="search-result-body">
-        <div class="search-result-title">${highlight(g.casa.nome, terms)}${placar || ' ×'} ${highlight(g.fora.nome, terms)}</div>
-        <div class="search-result-meta">${escapeHtml(g.liga)} · ${escapeHtml(st.txt)}</div>
-      </div></button>`;
-  }).join('') + '<div class="search-group-label">Notícias</div>';
-}
-
 
 // Listas e biblioteca pessoal
 function excerpt(n) {
@@ -550,10 +361,7 @@ function render(enter=true) {
   const view=State.category;
   photos && photos.disconnect();
   main.classList.remove('arrive');
-  if(view==='jogos') {
-    if(State.gamesLoading && !State.jogos) main.innerHTML=skeleton;
-    else renderJogos(main);
-  } else if(view==='favorites'||view==='history') main.innerHTML=listing();
+  if(view==='favorites'||view==='history') main.innerHTML=listing();
   else if(!State.home) main.innerHTML=State.error?emptyStateHtml('refresh','Não foi possível carregar as notícias',State.error,retry):skeleton;
   else if(view==='all') {
     main.innerHTML=renderHome();
@@ -576,7 +384,6 @@ function updateLabels() {
     el.classList.toggle('active',active);
     if(active) el.setAttribute('aria-current','page'); else el.removeAttribute('aria-current');
   });
-  $$('[data-value="jogos"]').forEach(el=>el.classList.toggle('has-live',!!jogosDeHoje()?.jogos.some(g=>g.status==='ao_vivo')));
   const active=$('#nav .active');
   if(active && $('#nav').scrollWidth>$('#nav').clientWidth)
     $('#nav').scrollTo({left:active.offsetLeft-24,behavior:'instant'});
@@ -588,7 +395,7 @@ function buildChrome() {
   $('#categoryTabs').innerHTML=['all',...categories].map(k=>`<a class="tab" ${link(k)}>${h(catLabel(k))}</a>`).join('');
   const row=(k,symbol,count)=>`<a class="nav-item" ${link(k)}>${icon(symbol,19)}${h(catLabel(k))}
     <span id="badge-${h(k)}">${count??''}</span></a>`;
-  $('#mainNav').innerHTML=row('all','home',State.home?.total ?? items().length)+row('latest','radio')+row('jogos','ball')+
+  $('#mainNav').innerHTML=row('all','home',State.home?.total ?? items().length)+row('latest','radio')+
     row('favorites','save',favorites.size)+row('history','history',seen.size);
   $('#categoryNav').innerHTML=categories.map(k=>row(k,catIcons[k],State.home?.counts[k]||0)).join('');
   $('#quickFilters').innerHTML=['today','urgent','high'].map((key,i)=>`<a class="nav-item" data-action="category" data-value="latest"
@@ -610,7 +417,6 @@ function go(key,{filter='all',topic='all',push=true}={}) {
   State.category=k;
   State.topic=topic;
   State.limit=CONFIG.PAGE_SIZE;
-  State.jogosLeague='all';
   heroIndex=0;
   if(push) {
     const params=new URLSearchParams();
@@ -625,6 +431,8 @@ function go(key,{filter='all',topic='all',push=true}={}) {
   window.scrollTo({top:0,behavior:'instant'});
 }
 function route() {
+  // Atalhos de versões antigas levam à editoria de futebol.
+  if(location.hash==='#jogos') history.replaceState(history.state,'','#futebol');
   const [hash,params]=location.hash.slice(1).split('?');
   if(hash==='mainContent') { main.focus(); return; }
   const q=new URLSearchParams(params);
@@ -771,11 +579,10 @@ async function performSearch(value) {
     const {items:results,total}=await API.get('/api/search?q='+encodeURIComponent(q));
     if(req!==searchReq) return;
     const terms=searchTerms(q);
-    const games=searchGamesHtml(gameMatches(q),terms);
     remember(results);
-    box.innerHTML=games+(total?`<div class="search-group-label">${total===1?'1 resultado':total+' resultados'}${total>20?' · 20 mais relevantes':''}</div>`+results.map(n=>
-      `<a class="search-result-item" ${attributes(n)}><div>${meta(n,true)}<h3>${highlight(n.title,terms)}</h3></div>${icon('right',17)}</a>`).join(''):'');
-    if(!games&&!total)box.innerHTML=`<p class="search-empty">Nenhum resultado para “${h(q)}”.</p>`;
+    box.innerHTML=total?`<div class="search-group-label">${total===1?'1 resultado':total+' resultados'}${total>20?' · 20 mais relevantes':''}</div>`+results.map(n=>
+      `<a class="search-result-item" ${attributes(n)}><div>${meta(n,true)}<h3>${highlight(n.title,terms)}</h3></div>${icon('right',17)}</a>`).join(''):
+      `<p class="search-empty">Nenhum resultado para “${h(q)}”.</p>`;
   } catch(e) { if(req===searchReq)box.textContent=describeError(e); }
 }
 function updateTheme() {
@@ -799,7 +606,6 @@ function handleClick(e) {
     case 'reset': go(State.category);break;
     case 'view': setView(value);break;
     case 'load-more':loadMore(el);break;
-    case 'jogos-liga': State.jogosLeague=value;render();break;
     case 'slide':heroGo(heroIndex+Number(value));break;
     case 'hero-go':heroGo(Number(value));break;
     case 'scroll-rail':scrollRail(Number(value));break;
@@ -814,7 +620,6 @@ function handleClick(e) {
     case 'open-search':openSearch();break;
     case 'trend':openSearch(q);break;
     case 'search-clear':clearRecent();openSearch();break;
-    case 'search-jogos':saveRecent(State.lastQuery);go('jogos');break;
     case 'open-sidebar':showWindow('sidebar');break;
     case 'about':showWindow('about');break;
     case 'close':el.closest('dialog')?.close();break;
@@ -937,15 +742,6 @@ function today() {
   $('#topDate').textContent=date[0].toUpperCase()+date.slice(1);
   $('#greeting').textContent=(hr<12?'Bom dia':hr<18?'Boa tarde':'Boa noite')+', Dagner';
 }
-async function loadGames() {
-  State.gamesLoading=true;
-  const data=await API.jogos();
-  State.gamesLoading=false;
-  State.jogos=data || State.jogos;
-  if($('#scoreboard'))$('#scoreboard').innerHTML=jogosDeHoje()?gamesPanelHtml(State.jogos):'';
-  if(State.category==='jogos')render(false);
-  updateLabels();
-}
 function offlineNotice(value) {
   $('#notice').hidden=!value;
   $('#notice').textContent=value?'Sem acesso à atualização. Você está vendo a última versão disponível.':'';
@@ -1008,7 +804,7 @@ function openEdition() {
     // Reserva a primeira transferência para as manchetes. Busca, editorias e
     // "Atualizar" podem antecipar o download da edição completa a qualquer momento.
     if(!State.loading) {
-      if(navigator.connection?.saveData) { loadGames(); loadSources(); }
+      if(navigator.connection?.saveData) loadSources();
       else fullTimer=setTimeout(()=>refresh(),1800);
     }
   }).catch(()=>refresh());
@@ -1029,7 +825,6 @@ async function refresh(manual=false) {
     main.setAttribute('aria-busy','true');
   }
   if(first && State.error) { State.error=''; render(false); }
-  loadGames();
   try {
     const previous=State.home?.lastUpdated;
     const data=await API.load(manual || !incomplete);
@@ -1049,7 +844,7 @@ async function refresh(manual=false) {
     loadSources();
   } catch(e) {
     State.error=describeError(e);
-    if(!State.home || (!API._data && !['all','favorites','history','jogos'].includes(State.category)))render(false);
+    if(!State.home || (!API._data && !['all','favorites','history'].includes(State.category)))render(false);
     if(State.home) offlineNotice(true);
     if(manual)toast('Não foi possível atualizar');
   } finally {
@@ -1084,11 +879,6 @@ function init() {
     if(document.hidden)return;
     today();
     $$('time[datetime]').forEach(el=>el.textContent=formatRelativeDate(el.dateTime));
-    if(State.category==='jogos' && jogosDeHoje() && $('.big-pill:not(.big-pill-live)')) {
-      const next = State.jogos.jogos.filter(g=>g.status==='agendado' && (State.jogosLeague==='all'||String(g.ligaId)===State.jogosLeague))
-        .sort((a,b)=>Date.parse(a.inicio)-Date.parse(b.inicio)).find(g=>Date.parse(g.inicio)>Date.now()-300000);
-      if(next) $('.big-pill:not(.big-pill-live)').textContent=contagemRegressiva(next.inicio)+' · '+formatHora(next.inicio);
-    }
   },60000);
   today();
   openEdition();
